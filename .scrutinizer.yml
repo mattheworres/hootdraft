@@ -1,5 +1,5 @@
 build:
-    image: default-bionic
+    image: default-jammy
     nodes:
         analysis:
             project_setup:

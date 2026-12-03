@@ -89,6 +89,7 @@ test('PROFILE-02 a new name is saved and the client goes to the last route that 
   const newName = `${commissioner.name} Jr`;
 
   await userLink(page, commissioner.name).click();
+  await expect(nameField(page)).toHaveValue(commissioner.name);
   await nameField(page).fill(newName);
   await currentPasswordField(page).fill(commissioner.password);
   await updateButton(page).click();
