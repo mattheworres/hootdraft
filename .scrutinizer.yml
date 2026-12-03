@@ -6,7 +6,8 @@ build:
                 override: true
             tests:
                 override:
-                    - php-scrutinizer-run --enable-security-analysis
+                    - command: php-scrutinizer-run --enable-security-analysis
+                      idle_timeout: 1200
     environment:
         php: 8.5.12
 
