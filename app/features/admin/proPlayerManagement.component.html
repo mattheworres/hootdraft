@@ -21,7 +21,7 @@
                 </label>
                 <div class="col-xs-12 col-sm-8">
                   <div uib-dropdown class="btn-group label-select-distinct-filter">
-                    <button type="button" class="form-control" uib-dropdown-toggle>
+                    <button type="button" class="form-control" uib-dropdown-toggle data-testid="league-menu">
                       <span ng-if="$ctrl.league == null">
                         Pick a league, any league
                       </span>
@@ -49,7 +49,7 @@
                   CSV Player Data File
                 </label>
                 <div class="col-xs-12 col-sm-8">
-                  <input type="file" ngf-select ng-model="upload.csvFile" name="csvFile" accept=".csv" ngf-max-size="768KB" required>
+                  <input type="file" ngf-select ng-model="upload.csvFile" name="csvFile" accept=".csv" ngf-max-size="768KB" required data-testid="pro-player-file">
                   <div ng-show="$ctrl.form.$submitted || $ctrl.form.csvFile.$touched">
                     <span ng-show="$ctrl.form.csvFile.$error.required" class="help-block">Player data is missing</span>
                     <span ng-show="$ctrl.form.csvFile.$error.maxSize">File too large</span>

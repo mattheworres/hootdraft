@@ -6,6 +6,11 @@ export function userLink(page: Page, name: string) {
   return page.getByRole('link', { name });
 }
 
+/** The menu button of the top navigation bar that only an Admin sees. */
+export function adminMenuButton(page: Page) {
+  return page.getByRole('button', { name: 'Admin Stuff' });
+}
+
 /** Checks that the client went to the login screen. */
 export async function expectLoginRoute(page: Page): Promise<void> {
   await expect(page).toHaveURL('/login');

@@ -1,4 +1,4 @@
-import { expect, Locator, Page, Request, Response } from '@playwright/test';
+import { expect, Locator, Page, Request, Response, Route } from '@playwright/test';
 import { API_URL } from './stack';
 
 export interface ApiRequestMatch {
@@ -100,12 +100,11 @@ export async function fulfillApiRequest(
   );
 }
 
-/**
- * Holds the answer to each matching API request until the returned function is called, so a loading indicator stays
- * long enough to see. The request still reaches the API, so its state change happens at once. Call it before the
- * step that sends the request.
- */
-export async function holdApiResponses(page: Page, match: ApiRequestMatch): Promise<() => void> {
+async function holdApiRoutes(
+  page: Page,
+  match: ApiRequestMatch,
+  hold: (route: Route, released: Promise<void>) => Promise<void>,
+): Promise<() => void> {
   let release = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
 
@@ -116,13 +115,36 @@ export async function holdApiResponses(page: Page, match: ApiRequestMatch): Prom
         return route.fallback();
       }
 
-      const response = await route.fetch();
-      await released;
-      await route.fulfill({ response });
+      await hold(route, released);
     },
   );
 
   return release;
+}
+
+/**
+ * Holds the answer to each matching API request until the returned function is called, so a loading indicator stays
+ * long enough to see. The request still reaches the API, so its state change happens at once. Call it before the
+ * step that sends the request.
+ */
+export function holdApiResponses(page: Page, match: ApiRequestMatch): Promise<() => void> {
+  return holdApiRoutes(page, match, async (route, released) => {
+    const response = await route.fetch();
+    await released;
+    await route.fulfill({ response });
+  });
+}
+
+/**
+ * Holds each matching API request in the browser until the returned function is called. Use it for a file upload:
+ * `route.fetch()` in `holdApiResponses` drops the multipart file, so the API gets an empty file. The request reaches
+ * the API only after the release.
+ */
+export function holdApiRequests(page: Page, match: ApiRequestMatch): Promise<() => void> {
+  return holdApiRoutes(page, match, async (route, released) => {
+    await released;
+    await route.continue();
+  });
 }
 
 export interface LoadingCheck {

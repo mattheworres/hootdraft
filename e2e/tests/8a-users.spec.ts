@@ -3,7 +3,7 @@ import { ApiSetup, Credentials, emailFor, LoggedInUser, unique } from '../helper
 import { knownFailureOnAngularJs } from '../helpers/client';
 import { emailField, workingModal } from '../helpers/form';
 import { failApiRequest, holdApiResponses, recordApiRequests } from '../helpers/intercept';
-import { expectLoginRoute } from '../helpers/navigation';
+import { adminMenuButton, expectLoginRoute } from '../helpers/navigation';
 import { expect, test } from '../helpers/test';
 import { EXPIRED_SESSION_TOAST, expectToast } from '../helpers/toast';
 
@@ -314,7 +314,7 @@ test('USERS-07 a user with the Full Site Administrator role sees Admin Stuff', a
 
   const viewer = await newViewerPage();
   await logInThroughScreen(viewer, user);
-  await expect(viewer.getByRole('button', { name: 'Admin Stuff' })).toBeVisible();
+  await expect(adminMenuButton(viewer)).toBeVisible();
 });
 
 test('USERS-08 an empty Email or Name sends no request and keeps the dialog open with a message', async ({
