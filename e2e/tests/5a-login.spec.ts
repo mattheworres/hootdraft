@@ -10,7 +10,7 @@ import { footerVersionText, knownFailureOnAngularJs } from '../helpers/client';
 import { boardRoute } from '../helpers/draft-board';
 import { openDraftScreen, openDraftScreenLoggedIn } from '../helpers/draft-screen';
 import { failApiRequest, recordApiRequests } from '../helpers/intercept';
-import { expectFooterHidden, expectLoginRoute, logoLink, userLink } from '../helpers/navigation';
+import { adminMenuButton, expectFooterHidden, expectLoginRoute, logoLink, userLink } from '../helpers/navigation';
 import { readEmailVerificationKey, readResetKey } from '../helpers/mailpit';
 import { expect, test } from '../helpers/test';
 import { setEmailVerificationKeyTime } from '../helpers/timestamps';
@@ -39,7 +39,7 @@ async function expectAnonymousNavigation(page: Page) {
   await expect(page.getByRole('button', { name: 'Commissioner Login' })).toHaveAttribute('href', /^\/?login$/);
   await expect(page.getByRole('link', { name: 'New League' })).toBeHidden();
   await expect(page.getByRole('link', { name: 'Invite A Friend' })).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Admin Stuff' })).toBeHidden();
+  await expect(adminMenuButton(page)).toBeHidden();
 }
 
 async function openInviteDialog(page: Page, context: BrowserContext, setup: ApiSetup) {
@@ -260,14 +260,14 @@ test('NAV-02 a Commissioner sees the Commissioner navigation without Admin Stuff
   await expect(userLink(page, commissioner.name)).toHaveAttribute('href', /^\/?profile$/);
   await expect(page.getByText(`${commissioner.name} logged in`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Admin Stuff' })).toBeHidden();
+  await expect(adminMenuButton(page)).toBeHidden();
 });
 
 test('NAV-03 the Admin Stuff menu links to the Admin screens', async ({ page, context, setup }) => {
   const admin = await setup.logInNewAdmin(context);
 
   await page.goto('/home');
-  await page.getByRole('button', { name: 'Admin Stuff' }).click();
+  await adminMenuButton(page).click();
 
   await expect(page.getByRole('link', { name: 'Users' })).toHaveAttribute('href', /^\/?admin\/users$/);
   await expect(page.getByRole('link', { name: 'Player Data' })).toHaveAttribute('href', /^\/?admin\/proplayers$/);

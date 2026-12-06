@@ -39,6 +39,7 @@ active | e2e/tests/7a-create-and-edit-a-draft.spec.ts | generally don't count as
 roster-lineup | e2e/tests/7a-create-and-edit-a-draft.spec.ts | generally don't count as active roster slots
 roster-lineup | e2e/tests/7a-create-and-edit-a-draft.spec.ts | Add Roster Spot
 roster-lineup | e2e/tests/7a-create-and-edit-a-draft.spec.ts | Football - Extended Rosters (NFL)
+roster-lineup | e2e/tests/8b-pro-player-upload.spec.ts | Football - Extended Rosters (NFL)
 
 # --- Third-party markup ------------------------------------------------------------------------------------------
 # The flip clock library names the digit that shows with the class flip-clock-active.

@@ -64,6 +64,8 @@ Before each run, the global setup (`global-setup.ts`) does the following:
 
 Tests run at the same time on one database. Each test creates its own users and Drafts with names that no other test uses. Do not write a test that depends on the database being empty.
 
+An upload replaces the whole Pro Player list of a League. Only the tests of route group 8B upload, and only to `NFLE`, with the small CSV files in `fixtures/`. A test that searches for a Pro Player uses another League.
+
 ## Select the client
 
 The `E2E_CLIENT` environment variable selects the client under test:
@@ -149,7 +151,7 @@ Each function waits up to ten seconds for the email. `link` is the emailed link,
 
 ### Navigation: `helpers/navigation.ts`
 
-`userLink(page, name)` finds the link in the navigation that shows the logged-in user's name. `logoLink(page)` finds the logo link, which opens /home. `expectFooterHidden(page)` checks that the footer is hidden. Call it once the screen has loaded. `expectLoginRoute(page)` checks that the client went to the login screen.
+`userLink(page, name)` finds the link in the navigation that shows the logged-in user's name. `logoLink(page)` finds the logo link, which opens /home. `expectFooterHidden(page)` checks that the footer is hidden. Call it once the screen has loaded. `expectLoginRoute(page)` checks that the client went to the login screen. `adminMenuButton(page)` finds the **Admin Stuff** menu button, which only an Admin sees.
 
 `expectMenuLinksOpenRoutes(page, { linkByName, reopen }, routes)` selects each link of an open menu and checks its route. `routes` is a list of `{ link, url }`. `reopen` opens the menu again after each link.
 
@@ -231,6 +233,8 @@ const release = await holdApiResponses(page, { path: 'register' });
 // the step, then the checks of the loading indicator
 release();
 ```
+
+For a file upload, use `holdApiRequests` instead. It holds the request itself, because `route.fetch()` drops the multipart file. The request reaches the API only after `release()`.
 
 `expectLoadingUntilReleased(scope, release, { text?, whileLoading? })` is that step for the rows of a slow request. It checks that the indicator shows in `scope` (a page or a panel), runs the optional `whileLoading` checks, calls `release`, and checks that the indicator goes. `text` is the text of the indicator, "Loading..." by default:
 

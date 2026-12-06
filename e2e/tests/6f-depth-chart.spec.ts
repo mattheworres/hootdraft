@@ -130,6 +130,7 @@ test('DEPTH-03 the chosen Manager stays chosen after a visit to the Draft index'
   await managerMenu(page).selectOption({ label: second.name });
 
   await expect(picksIn(page, 'RB')).toContainText(secondManagerPick.lastName, VISIBLE_TEXT);
+  await expect(positionBoxes(page)).toHaveCount(2);
   await expect(positionBox(page, 'Unassigned')).toBeHidden();
 
   await page.getByRole('link', { name: draft.name }).click();
