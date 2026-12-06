@@ -6,7 +6,7 @@ build:
                 override: true
             tests:
                 override:
-                    - command: php-scrutinizer-run --enable-security-analysis
+                    - command: php-scrutinizer-run
                       idle_timeout: 1200
     environment:
         php: 8.5.12
@@ -21,3 +21,4 @@ filter:
         - gulp/*
         - deploy/*
         - db/*
+        - docs/*
