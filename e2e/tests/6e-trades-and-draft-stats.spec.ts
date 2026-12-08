@@ -14,6 +14,7 @@ import {
   tradesRoute,
   visiblePanel,
 } from '../helpers/draft-screen';
+import { stat, statRows, statsHeading, statsPanel } from '../helpers/draft-stats';
 import { fulfillApiRequest } from '../helpers/intercept';
 import { expect, test } from '../helpers/test';
 import { VISIBLE_TEXT } from '../helpers/text';
@@ -28,9 +29,6 @@ const statsRoute: DraftRoute = (draft) => `${draftIndexRoute(draft)}/stats`;
 
 const tradesPanel = (page: Page) => page.getByTestId('trades-panel');
 const tradesHeading = (page: Page) => tradesPanel(page).getByRole('heading', { name: /Trades$/ });
-const statsPanel = (page: Page) => page.getByTestId('draft-stats-panel');
-const statsHeading = (page: Page) => statsPanel(page).getByRole('heading', { name: /Draft Statistics$/ });
-const statRows = (page: Page) => page.getByTestId('draft-stat');
 
 /** An In Progress Draft of two Managers who pick in turn: Pick 1 is the first Manager's, Pick 2 the second's. */
 function standardDraft(setup: ApiSetup, commissioner: LoggedInUser, rounds = 2): Promise<Draft> {
@@ -80,11 +78,6 @@ const fulfillDraftStats = (page: Page, draft: Pick<Draft, 'id'>, draftStatistics
     { method: 'GET', path: `draft/${draft.id}/stats` },
     { success: true, errors: [], draft_statistics: draftStatistics },
   );
-
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** A Draft Stat row: the label, then the value. The screen puts them on two lines. */
-const stat = (label: string, value: string) => new RegExp(`^${label}:\\s+${escapeRegExp(value)}$`);
 
 /** Asserts that `right` sits to the right of `left`, with their tops level. */
 async function expectSideBySide(left: Locator, right: Locator): Promise<void> {
