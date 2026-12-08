@@ -165,6 +165,9 @@ The Playwright clock (`page.clock`) controls client timers. For server time, mov
 
 ```ts
 await setDraftStartTime(draft.id, { minutes: 4 });      // the Pick Timer of the first Pick counts from here
+await setDraftStatsGeneratedTime(draft.id, { hours: 72 }); // the date of the Draft Stats on the Admin Draft Stats screen
+await forgetDraftStats(draft.id);                       // a Complete Draft with "Never" generated: no Draft Stats
+await setPickDuration(pick.id, 60);                     // the Draft Stats generated after this use the duration
 await setPickTime(pick.id, { seconds: 50 });            // the Pick Timer of the next Pick counts from here
 await setDraftCreateTime(draft.id, { hours: 48 });     // the Draft list orders by this time
 await setDraftEndTime(draft.id, { minutes: 11 });       // past the ten-minute rule for a Complete Draft
@@ -174,7 +177,8 @@ await setResetKeyTime(email, { hours: 2 });             // the key expires after
 
 - This file is the only code that writes test state to the E2E database. If a test needs a different timestamp, add a function here.
 - The age is measured on the database clock, not on the clock of your machine.
-- The API caches each Draft row. The two Draft functions wait two seconds, so that the cached row expires.
+- The API caches each Draft row. `setDraftStartTime`, `setDraftEndTime`, and `forgetDraftStats` wait two seconds, so that the cached row expires.
+- `forgetDraftStats` and `setPickDuration` write more than a timestamp. No API call gives a Complete Draft without Draft Stats, or a Pick of an exact duration.
 
 ### Client under test: `helpers/client.ts`
 
@@ -243,6 +247,10 @@ const release = await holdApiResponses(page, { method: 'GET', path: 'drafts' });
 await page.goto('/home');
 await expectLoadingUntilReleased(page, release);
 ```
+
+### Tables: `helpers/table.ts`
+
+`leagueSearch(page)` finds the "Search Leagues..." box of a Draft table. `sortHeader(page, name)` finds a sort header by its name. `columnOnPage(rows, column)` reads the visible text of one cell in each row, in table order.
 
 ### Draft screen: `helpers/draft-screen.ts`
 

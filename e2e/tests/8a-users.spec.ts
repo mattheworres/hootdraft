@@ -4,6 +4,7 @@ import { knownFailureOnAngularJs } from '../helpers/client';
 import { emailField, workingModal } from '../helpers/form';
 import { failApiRequest, holdApiResponses, recordApiRequests } from '../helpers/intercept';
 import { adminMenuButton, expectLoginRoute } from '../helpers/navigation';
+import { columnOnPage, sortHeader } from '../helpers/table';
 import { expect, test } from '../helpers/test';
 import { EXPIRED_SESSION_TOAST, expectToast } from '../helpers/toast';
 
@@ -28,9 +29,6 @@ const nameSearch = (page: Page) => page.getByRole('textbox', { name: 'Search nam
 const enabledFilter = (page: Page) => page.getByTestId('user-enabled-filter');
 const emailSearch = (page: Page) => page.getByRole('textbox', { name: 'Search emails...' });
 const userRows = (page: Page) => page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Edit' }) });
-// The sort icons are part of the accessible name of a header
-const header = (page: Page, name: string) =>
-  page.getByRole('columnheader', { name: new RegExp(`${name.replace('?', '\\?')}$`) });
 const pager = (page: Page) => page.getByTestId('user-pager');
 
 const userRow = (page: Page, user: Pick<Credentials, 'email'>) =>
@@ -94,15 +92,8 @@ async function openEditDialog(page: Page, user: Pick<Credentials, 'email'>) {
 const EMAIL_COLUMN = 0;
 const ENABLED_COLUMN = 2;
 
-async function columnOnPage(page: Page, column: number) {
-  return userRows(page).evaluateAll(
-    (rows, index) => rows.map((row) => row.querySelectorAll('td')[index].textContent?.trim()),
-    column,
-  );
-}
-
-const emailsOnPage = (page: Page) => columnOnPage(page, EMAIL_COLUMN);
-const enabledOnPage = (page: Page) => columnOnPage(page, ENABLED_COLUMN);
+const emailsOnPage = (page: Page) => columnOnPage(userRows(page), EMAIL_COLUMN);
+const enabledOnPage = (page: Page) => columnOnPage(userRows(page), ENABLED_COLUMN);
 
 /** Logs in through the login screen, as a user who does not have a session yet. */
 async function logInThroughScreen(page: Page, user: Pick<Credentials, 'email' | 'password'>) {
@@ -128,7 +119,7 @@ test('USERS-01 the table lists each user with Edit and Delete buttons', async ({
 
   await expect(page.getByRole('heading', { name: 'Manage Users' })).toBeVisible();
   for (const column of ['Email', 'Name', 'Enabled?']) {
-    await expect(header(page, column)).toBeVisible();
+    await expect(sortHeader(page, column)).toBeVisible();
   }
   for (const [user, status] of [
     [enabled, 'Yes'],
@@ -208,19 +199,19 @@ test('USERS-03 each header sorts the rows and 15 rows show on each page', async 
 
   const byName = [...users].reverse().map((user) => user.email);
 
-  await header(page, 'Email').click();
+  await sortHeader(page, 'Email').click();
   await expect.poll(async () => await emailsOnPage(page)).toEqual(byEmail.slice(0, PAGE_SIZE));
-  await header(page, 'Email').click();
+  await sortHeader(page, 'Email').click();
   await expect.poll(async () => await emailsOnPage(page)).toEqual(byEmail.slice(1).reverse());
 
-  await header(page, 'Name').click();
+  await sortHeader(page, 'Name').click();
   await expect.poll(async () => await emailsOnPage(page)).toEqual(byName.slice(0, PAGE_SIZE));
-  await header(page, 'Name').click();
+  await sortHeader(page, 'Name').click();
   await expect.poll(async () => await emailsOnPage(page)).toEqual(byName.slice(1).reverse());
 
-  await header(page, 'Enabled?').click();
+  await sortHeader(page, 'Enabled?').click();
   await expect.poll(async () => (await enabledOnPage(page)).slice(0, 2)).toEqual(['No', 'No']);
-  await header(page, 'Enabled?').click();
+  await sortHeader(page, 'Enabled?').click();
   await expect.poll(async () => (await enabledOnPage(page)).slice(-1)).toEqual(['No']);
 });
 

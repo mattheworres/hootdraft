@@ -3,6 +3,7 @@ import { ApiSetup, Draft, DraftOptions, LoggedInUser, unique } from '../helpers/
 import { knownFailureOnAngularJs } from '../helpers/client';
 import { expectLoadingUntilReleased, failApiRequest, holdApiResponses } from '../helpers/intercept';
 import { expect, test } from '../helpers/test';
+import { leagueSearch, sortHeader } from '../helpers/table';
 import { setDraftCreateTime } from '../helpers/timestamps';
 import { expectToast } from '../helpers/toast';
 
@@ -15,14 +16,11 @@ const NO_DRAFTS = 'No drafts here, chief.';
 const PAGE_SIZE = 15;
 const COLUMNS = ['League Name', 'Sport', 'Commissioner', 'Created', 'Status'];
 
-const nameSearch = (page: Page) => page.getByRole('textbox', { name: 'Search Leagues...' });
 // The table holds one Commissioner filter for each screen width, and only one is visible
 const commissionerSearch = (page: Page) =>
   page.getByRole('textbox', { name: 'Search Commissioners...' }).filter({ visible: true });
 const draftRows = (page: Page) => page.getByTestId('draft-row');
 const draftLinks = (page: Page) => draftRows(page).getByRole('link');
-// The sort icons are part of the accessible name of a header
-const header = (page: Page, name: string) => page.getByRole('columnheader', { name: new RegExp(`${name}$`) });
 const commissionerLabel = (page: Page) => page.getByTestId('commissioner-filter-label').filter({ visible: true });
 const resetButton = (page: Page) => page.getByRole('button', { name: 'Reset All Filters' });
 const noDraftsHeading = (page: Page) => page.getByRole('heading', { name: NO_DRAFTS });
@@ -57,7 +55,7 @@ async function seedDraft(
 /** Opens the route and shows only the Drafts of the test, which must exist. */
 async function openHomeFor(page: Page, tag: string, route = '/home') {
   await page.goto(route);
-  await nameSearch(page).fill(tag);
+  await leagueSearch(page).fill(tag);
   // The table filters after a delay and then goes back to page 1, so wait for it before the next step
   await expect(draftRows(page).first()).toContainText(tag);
   await expect(draftRows(page).filter({ hasNotText: tag })).toHaveCount(0);
@@ -80,7 +78,7 @@ async function listOnlyDraftsTagged(page: Page, tag: string) {
 /** Opens the route with a search that no Draft matches. */
 async function openHomeWithoutMatch(page: Page, label: string) {
   await page.goto('/home');
-  await nameSearch(page).fill(unique(`${label} no such draft`));
+  await leagueSearch(page).fill(unique(`${label} no such draft`));
   await expect(noDraftsHeading(page)).toBeVisible();
 }
 
@@ -97,11 +95,11 @@ async function selectFilter(page: Page, filter: 'sport' | 'status', option: stri
 async function expectSortCycle(page: Page, column: string, ascending: string[]) {
   const unsorted = await draftLinks(page).allTextContents();
 
-  await header(page, column).click();
+  await sortHeader(page, column).click();
   await expectDraftNames(page, ascending);
-  await header(page, column).click();
+  await sortHeader(page, column).click();
   await expectDraftNames(page, [...ascending].reverse());
-  await header(page, column).click();
+  await sortHeader(page, column).click();
   await expectDraftNames(page, unsorted);
 }
 
@@ -125,7 +123,7 @@ test('HOME-01 / and /home show the same screen with the Draft table', async ({ p
 
     await expect(page.getByRole('heading', { name: 'Welcome to Hoot Draft!' })).toBeVisible();
     for (const column of COLUMNS) {
-      await expect(header(page, column)).toBeVisible();
+      await expect(sortHeader(page, column)).toBeVisible();
     }
     await expect(draftRows(page)).toHaveCount(3);
 
@@ -152,14 +150,14 @@ test('HOME-02 the search box keeps only the Drafts whose name contains the text'
   const beta = await seedDraft(setup, commissioner, tagged(tag, 'Beta'));
 
   await page.goto('/home');
-  await nameSearch(page).fill(tagged(tag, 'Alp'));
+  await leagueSearch(page).fill(tagged(tag, 'Alp'));
   await expectDraftNames(page, [alpha.name]);
 
-  await nameSearch(page).fill(tagged(tag, 'Beta'));
+  await leagueSearch(page).fill(tagged(tag, 'Beta'));
   await expectDraftNames(page, [beta.name]);
 
   // The Commissioner name is in a column of the table, but not in the Draft name
-  await nameSearch(page).fill(commissioner.name);
+  await leagueSearch(page).fill(commissioner.name);
   await expect(draftRows(page)).toHaveCount(0);
   await expect(page.getByText(NO_DRAFTS)).toBeVisible();
 });
@@ -272,7 +270,7 @@ test('HOME-07 the Created header sorts, and the table starts with the newest Dra
   await openHomeFor(page, tag);
   await expectDraftNames(page, [newest.name, middle.name, oldest.name]);
 
-  await header(page, 'Created').click();
+  await sortHeader(page, 'Created').click();
   await expectDraftNames(page, [oldest.name, middle.name, newest.name]);
 });
 
@@ -294,7 +292,7 @@ test('HOME-08 the table shows 15 rows on a page and a pager below it', async ({ 
   await expect(pager(page).getByText('Last')).toHaveCount(0);
 
   // Drafts that are created in the same second have no fixed order, so sort by name
-  await header(page, 'League Name').click();
+  await sortHeader(page, 'League Name').click();
   await expect(draftLinks(page).first()).toHaveText(drafts[0].name);
   await pager(page).getByText('2', { exact: true }).click();
   await expectDraftNames(page, [drafts[PAGE_SIZE].name]);
@@ -330,7 +328,7 @@ test('HOME-11 Reset All Filters shows each Draft again and clears the search box
 
   await expect(noDraftsHeading(page)).toBeHidden();
   await expect(draftRows(page).first()).toBeVisible();
-  await expect(nameSearch(page)).toHaveValue('');
+  await expect(leagueSearch(page)).toHaveValue('');
 });
 
 test('HOME-12 the filter, the sort, and the page stay after a visit to a Draft', async ({ page, setup }) => {
@@ -342,9 +340,9 @@ test('HOME-12 the filter, the sort, and the page stay after a visit to a Draft',
   await listOnlyDraftsTagged(page, tag);
   await page.goto('/home');
   await selectFilter(page, 'sport', 'NFL');
-  await header(page, 'League Name').click();
+  await sortHeader(page, 'League Name').click();
   await expect(draftLinks(page).first()).toHaveText(drafts[0].name);
-  await header(page, 'League Name').click();
+  await sortHeader(page, 'League Name').click();
   await expect(draftLinks(page).first()).toHaveText(drafts[PAGE_SIZE].name);
   await pager(page).getByText('2', { exact: true }).click();
   // Descending: the first Draft is the only one on page 2
