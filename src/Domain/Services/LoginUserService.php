@@ -116,7 +116,7 @@ class LoginUserService {
     try {
       // The account only sticks if the email goes out: otherwise the name and email would be taken by somebody
       // who never got a link and can't register again.
-      $this->transactions->Run(function () use ($user) {
+      $this->transactions->RunWithoutRetry(function () use ($user) {
         $this->sendEmailVerificationEmail($this->repository->Create($user));
       });
 
@@ -155,7 +155,7 @@ class LoginUserService {
     $this->issueEmailVerificationKey($user);
 
     try {
-      $this->transactions->Run(function () use ($user) {
+      $this->transactions->RunWithoutRetry(function () use ($user) {
         $this->repository->Update($user);
 
         $this->sendEmailVerificationEmail($user);
@@ -183,7 +183,7 @@ class LoginUserService {
     $this->issueResetKey($user);
 
     try {
-      $this->transactions->Run(function () use ($user) {
+      $this->transactions->RunWithoutRetry(function () use ($user) {
         $saved = $this->repository->Update($user);
 
         $message = new MailMessage();
@@ -264,7 +264,7 @@ class LoginUserService {
     $response = new HootDraftResponse();
 
     try {
-      $this->transactions->Run(function () use ($user, $sendEmail) {
+      $this->transactions->RunWithoutRetry(function () use ($user, $sendEmail) {
         $saved = $this->repository->Update($user);
 
         if ($sendEmail) {

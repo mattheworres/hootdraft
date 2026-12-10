@@ -102,4 +102,4 @@ Record each sidestep here during the work, as in `PHP8Rewrite.md`.
 - The API keeps old terms (`draft_sport`, "player" for a Pick) until a later refactor. The client API layer hides them.
 - The API has no route that makes the first Admin. The E2E database reset gives the role with one SQL statement (Section 2.3, item 7).
 - The E2E stack sets `CACHE_SECONDS=1`, so that a timestamp written by the timestamp helper shows after the cached Draft row expires.
-- The API can refuse a Draft status change with a database deadlock when two Drafts go In Progress at the same time. Ticket 02v fixes the API. Until then, the API setup helpers send the request again.
+- Ticket 02v changes the API: after a database deadlock, a transaction runs again, up to three attempts in all. Work that sends an email or changes the objects the caller passes in runs once.

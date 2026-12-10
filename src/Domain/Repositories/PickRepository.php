@@ -396,11 +396,7 @@ class PickRepository {
         $new_pick->player_round = $current_round;
         $new_pick->player_pick = $pick;
 
-        try {
-          $this->_saveSetupPick($new_pick);
-        } catch (\Exception $e) {
-          throw new \Exception($e->getMessage());
-        }
+        $this->_saveSetupPick($new_pick);
 
         $pick++;
       }

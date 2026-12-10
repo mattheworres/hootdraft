@@ -95,7 +95,8 @@ class TradeService {
 
     try {
       // Swapping the picks, saving the trade and bumping the counter happen together or not at all
-      $trade = $this->transactions->Run(function () use ($draft, $trade) {
+      // No retry: IncrementDraftCounter raises the counter on the caller's $draft, so a second run would raise it twice
+      $trade = $this->transactions->RunWithoutRetry(function () use ($draft, $trade) {
         //Exchange the picks in the database
         $trade = $this->_ExchangeAssets($draft, $trade);
         //Save the trade itself

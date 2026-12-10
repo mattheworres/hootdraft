@@ -71,7 +71,8 @@ class PickService {
 
     try {
       // The counter, the pick and the draft's position move together or not at all
-      [$draft, $pick, $next_pick] = $this->transactions->Run(function () use ($draft, $pick) {
+      // No retry: IncrementDraftCounter raises the counter on the caller's $draft, so a second run would raise it twice
+      [$draft, $pick, $next_pick] = $this->transactions->RunWithoutRetry(function () use ($draft, $pick) {
         // Re-check against the DB under a row lock, so a double-submit can't make the same pick twice
         if ($this->draftRepository->LockCurrentPick($draft) != $pick->player_pick) {
           throw new \Exception("Pick #$pick->player_pick is no longer the current pick.");
