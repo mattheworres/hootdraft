@@ -6,6 +6,11 @@ export function userLink(page: Page, name: string) {
   return page.getByRole('link', { name });
 }
 
+/** The heading of the profile screen. */
+export function profileHeading(page: Page) {
+  return page.getByRole('heading', { name: 'Update User Profile' });
+}
+
 /** The menu button of the top navigation bar that only an Admin sees. */
 export function adminMenuButton(page: Page) {
   return page.getByRole('button', { name: 'Admin Stuff' });

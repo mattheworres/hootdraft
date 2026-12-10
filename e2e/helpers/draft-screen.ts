@@ -28,11 +28,14 @@ export async function openWithClock(page: Page, route: string, loaded: Locator):
   await openRoute(page, route, loaded);
 }
 
+/** The first place that shows the name of a Draft. It is visible when a screen has loaded the Draft. */
+export const draftName = (page: Page, draft: Pick<Draft, 'name'>) => page.getByText(draft.name).first();
+
 /** Opens the Draft screen and waits until the Draft has loaded. Returns the route. */
 export async function openDraftScreen(page: Page, draft: Draft): Promise<string> {
   const route = draftIndexRoute(draft);
 
-  await openRoute(page, route, page.getByText(draft.name).first());
+  await openRoute(page, route, draftName(page, draft));
 
   return route;
 }

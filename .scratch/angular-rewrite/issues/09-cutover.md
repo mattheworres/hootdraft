@@ -8,6 +8,7 @@
 
 - [ ] Every inventory row is marked as migrated
 - [ ] Run the screenshot report for the full set of screens once, for the maintainer's review, before any deletion
+- [ ] After that review, delete the screenshot report tool, which has no old client to compare: `e2e/screenshots/`, `e2e/screenshots.config.ts`, its tests, its CI steps, and its README section
 - [ ] Delete `app/`, `gulp/`, `gulpfile.babel.js`, `.eslintrc`, the root `package.json` and `yarn.lock` (or reduce them to what `e2e/` needs), and the built `js/`, `css/`, `fonts/` and `index.html` rules that no longer apply
 - [ ] nginx (`docker/nginx/default.conf`, `EXAMPLE_nginx`) serves the new build output, with the HTML5 URL fallback to `index.html`
 - [ ] The Deployer tasks in `deploy/` check for, package, and upload the new build output
