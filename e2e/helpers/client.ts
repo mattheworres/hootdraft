@@ -2,7 +2,7 @@ import { test } from '@playwright/test';
 import { STACK_URL } from './stack';
 
 /** The two clients that the suite can run against. `E2E_CLIENT` selects one. */
-const CLIENTS = {
+export const CLIENTS = {
   angularjs: { baseURL: STACK_URL },
   // Phase 4 of AngularRewrite.md serves the new client next to the AngularJS client. Until then nothing listens here.
   angular: { baseURL: 'http://localhost:8101' },

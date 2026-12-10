@@ -16,4 +16,5 @@
 - [ ] Unit tests (Vitest, test-first) for the session store and the mapping
 - [ ] The Docker box and the E2E stack serve the new client beside the AngularJS client
 - [ ] CI runs `ng lint`, `ng test` and `ng build`, and runs the migrated inventory rows against the new client
+- [ ] The screenshot report in CI compares the new client: remove `SCREENSHOT_NEW_URL` from `.github/workflows/ci.yml` and the sentences about it from the CI section of `e2e/README.md`
 - [ ] No component subscribes to an Observable

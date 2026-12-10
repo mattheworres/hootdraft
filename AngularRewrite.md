@@ -53,7 +53,7 @@ All of it comes from the Angular CLI: the TypeScript and Angular compilers, esbu
 8. **Multi-viewer flows.** Two browser sessions at the same time: a Commissioner enters a Pick and a second viewer sees it. This includes the Draft Password prompt.
 9. **Defects in the AngularJS client.** The test asserts the correct behavior, is marked as a known failure on AngularJS, and is recorded in the inventory. Each such row needs the maintainer's approval. The AngularJS code is not fixed.
 10. **Unit tests.** Vitest, for stores and pure logic only (Draft Order, timer calculation, polling state). Written test-first. Components have no unit tests.
-11. **Appearance.** Each pull request gets a screenshot report for the screens that it migrates: old client, new client, and a pixel difference overlay. Chromium only, one desktop viewport. The report is a static HTML page in a zip file linked from the CI summary. It is a review aid, not a gate.
+11. **Appearance.** Each pull request adds the screens that it migrates to the screenshot report and gets the report: old client, new client, and a pixel difference overlay. Before the commit, the agent gives the human reviewer a write-up of what changed and of each remaining difference, and the reviewer puts it in the pull request description. Chromium only, one desktop viewport. The report is a static HTML page in a zip file linked from the CI summary. It is a review aid, not a gate.
 
 ### 2.4 Process
 
@@ -81,7 +81,7 @@ Each phase has an issue file with the same number in `.scratch/angular-rewrite/i
 6. **Draft store and public Draft screens.** The draft store with the draft updates seam and polling. Draft index (three statuses), Draft Board with the flip clock wrapper, Picks by Round and by Manager, search, Draft Stats, Trades, Depth Chart, the Draft Password prompt. This is the highest-risk phase.
 7. **Commissioner screens.** Create and edit a Draft, Managers (add, add many, reorder, delete), Round Times, add and edit Picks with the Pro Player search, add a Trade, Draft status changes.
 8. **Admin screens.** Users, Pro Player upload, regenerate Draft Stats.
-9. **Cutover.** Delete `app/`, `app-new/`, gulp, Babel, webpack, and the old packages. Point nginx, the Docker box, and the Deployer tasks (`deploy/`) at the new build output. The E2E suite targets one client. Compare the full screenshot set once.
+9. **Cutover.** Delete `app/`, `app-new/`, gulp, Babel, webpack, and the old packages. Point nginx, the Docker box, and the Deployer tasks (`deploy/`) at the new build output. The E2E suite targets one client. Compare the full screenshot set once, then delete the screenshot report tool, which has no old client left to compare.
    Done when: the repository has no AngularJS code, and the full suite passes on the new client in four browsers.
 10. **Relaunch.** Content Security Policy and security headers in nginx. Dependency audit in CI (`composer audit`, `npm audit`). A deploy to a staging host (the PHP rewrite did not test the deploy on a real server). The manual check on real Safari. The check with the real reCAPTCHA keys. Then the production deploy.
     Done when: the public instance is live.

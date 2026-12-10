@@ -4,7 +4,7 @@ import { knownFailureOnAngularJs } from '../helpers/client';
 import { openDraftScreenLoggedIn } from '../helpers/draft-screen';
 import { emailField, expectEmailValidationMessages, expectPasswordValidationMessages } from '../helpers/form';
 import { failApiRequest } from '../helpers/intercept';
-import { expectLoginRoute, userLink } from '../helpers/navigation';
+import { expectLoginRoute, profileHeading, userLink } from '../helpers/navigation';
 import { linkPath, readEmailVerificationKey } from '../helpers/mailpit';
 import { expect, test } from '../helpers/test';
 import { expectToast } from '../helpers/toast';
@@ -50,7 +50,7 @@ async function openProfileLoggedIn(page: Page, context: BrowserContext, setup: A
 }
 
 async function expectProfileForm(page: Page, user: Pick<LoggedInUser, 'name' | 'email'>) {
-  await expect(page.getByRole('heading', { name: 'Update User Profile' })).toBeVisible();
+  await expect(profileHeading(page)).toBeVisible();
   await expect(emailField(page)).toHaveValue(user.email);
   await expect(nameField(page)).toHaveValue(user.name);
   await expect(currentPasswordField(page)).toHaveValue('');
@@ -64,7 +64,7 @@ async function expectMessage(page: Page, text: string) {
 }
 
 async function expectEmptyForm(page: Page) {
-  await expect(page.getByRole('heading', { name: 'Update User Profile' })).toBeVisible();
+  await expect(profileHeading(page)).toBeVisible();
   await expect(emailField(page)).toHaveValue('');
   await expect(nameField(page)).toHaveValue('');
 }

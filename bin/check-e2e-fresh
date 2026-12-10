@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const resultsPath = join(root, 'e2e/test-results/results.json');
 const watched = /^(e2e|app|app-new|templates|js|css|api|src|config)\//;
-const ignored = /(^e2e\/(test-results|playwright-report|node_modules)\/)|\.md$/;
+const ignored = /(^e2e\/(test-results|playwright-report|screenshot-results|screenshot-report|node_modules)\/)|\.md$/;
 
 const dirty = execFileSync('git', ['status', '--porcelain', '-z', '--untracked-files=all'], { cwd: root, encoding: 'utf8' })
   .split('\0')

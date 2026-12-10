@@ -151,7 +151,7 @@ Each function waits up to ten seconds for the email. `link` is the emailed link,
 
 ### Navigation: `helpers/navigation.ts`
 
-`userLink(page, name)` finds the link in the navigation that shows the logged-in user's name. `logoLink(page)` finds the logo link, which opens /home. `expectFooterHidden(page)` checks that the footer is hidden. Call it once the screen has loaded. `expectLoginRoute(page)` checks that the client went to the login screen. `adminMenuButton(page)` finds the **Admin Stuff** menu button, which only an Admin sees.
+`userLink(page, name)` finds the link in the navigation that shows the logged-in user's name. `profileHeading(page)` finds the heading of the profile screen. `logoLink(page)` finds the logo link, which opens /home. `expectFooterHidden(page)` checks that the footer is hidden. Call it once the screen has loaded. `expectLoginRoute(page)` checks that the client went to the login screen. `adminMenuButton(page)` finds the **Admin Stuff** menu button, which only an Admin sees.
 
 `expectMenuLinksOpenRoutes(page, { linkByName, reopen }, routes)` selects each link of an open menu and checks its route. `routes` is a list of `{ link, url }`. `reopen` opens the menu again after each link.
 
@@ -182,7 +182,7 @@ await setResetKeyTime(email, { hours: 2 });             // the key expires after
 
 ### Client under test: `helpers/client.ts`
 
-`footerVersionText` is the text of the footer link to the project, which differs by client: "HootDraft v2.4.0" on AngularJS and "HootDraft v3.0.0" on the new client.
+`footerVersionText` is the text of the footer link to the project, which differs by client: "HootDraft v2.4.0" on AngularJS and "HootDraft v3.0.0" on the new client. `CLIENTS` holds the base URL of each client. The [screenshot report](#screenshot-report) reads it to find both sides.
 
 #### Known failure on AngularJS
 
@@ -254,7 +254,7 @@ await expectLoadingUntilReleased(page, release);
 
 ### Draft screen: `helpers/draft-screen.ts`
 
-`openDraftScreen(page, draft)` opens the Draft screen, waits until the Draft has loaded, and returns the route. `openDraftScreenWithClock(page, draft)` installs the Playwright clock first. `openRoute(page, route, loaded)` opens any route and waits until the `loaded` locator is visible, and `openWithClock` installs the clock first. `visiblePanel(scope, testId)` finds the visible panel with that test ID: the Draft index keeps the panels of other views in the page. `commishActions(page)` is the visible Commish Actions panel of the Draft index. `pickRows(scope)` finds the visible Pick rows in a panel or a dialog. `openDraftScreenLoggedIn(page, context, setup)` does the same as `openDraftScreen` for a new, logged-in Commissioner with an In Progress Draft, and returns the Commissioner, the Draft, and the route. It is the starting state of the rows where a logged-in viewer opens an auth route. `DRAFT_POLL_MS` is the interval at which the client polls an In Progress Draft. Move the Playwright clock by it to run the next poll.  `expectDraftStatusRedirect(page, setup, { route, status, message, loggedInContext? })` covers the "redirects for a Draft status" rows: the viewer opens a Draft screen, then the route of a Draft in `status`, and the test checks the warning toast and the return to the first screen. The viewer is anonymous, or with `loggedInContext` the Commissioner of the Drafts, logged in to that context, for a Commissioner route. `expectRedirectToPreviousRoute(page, message, previousRoute)` is its second half, for a test that sets up the first screen itself. `SETTING_UP_TOAST` is the warning toast for a Setting Up Draft. A `DraftRoute` builds the route of one Draft screen from the Draft. `draftIndexRoute` and `tradesRoute` are the routes of the Draft index and the Trades screen. `tradeCards(page)` finds the visible Trade cards of the Trades screen, and `tradeAssets(trade)` the Trade Assets of a card. `managersApiPath(draft)` is the API path of the Managers of a Draft. `expectNoDraftPolls(page, draft, intervals?)` runs the clock over three intervals, or `intervals`, and checks that no request for the Draft is sent. Install the clock first. `expectInProgressCommishView(page)` checks the Draft index of INDEX-09: the Commish Actions and League Details of an In Progress Draft for its Commissioner.
+`draftName(page, draft)` finds the first place that shows the name of a Draft. `openDraftScreen(page, draft)` opens the Draft screen, waits until the Draft has loaded, and returns the route. `openDraftScreenWithClock(page, draft)` installs the Playwright clock first. `openRoute(page, route, loaded)` opens any route and waits until the `loaded` locator is visible, and `openWithClock` installs the clock first. `visiblePanel(scope, testId)` finds the visible panel with that test ID: the Draft index keeps the panels of other views in the page. `commishActions(page)` is the visible Commish Actions panel of the Draft index. `pickRows(scope)` finds the visible Pick rows in a panel or a dialog. `openDraftScreenLoggedIn(page, context, setup)` does the same as `openDraftScreen` for a new, logged-in Commissioner with an In Progress Draft, and returns the Commissioner, the Draft, and the route. It is the starting state of the rows where a logged-in viewer opens an auth route. `DRAFT_POLL_MS` is the interval at which the client polls an In Progress Draft. Move the Playwright clock by it to run the next poll.  `expectDraftStatusRedirect(page, setup, { route, status, message, loggedInContext? })` covers the "redirects for a Draft status" rows: the viewer opens a Draft screen, then the route of a Draft in `status`, and the test checks the warning toast and the return to the first screen. The viewer is anonymous, or with `loggedInContext` the Commissioner of the Drafts, logged in to that context, for a Commissioner route. `expectRedirectToPreviousRoute(page, message, previousRoute)` is its second half, for a test that sets up the first screen itself. `SETTING_UP_TOAST` is the warning toast for a Setting Up Draft. A `DraftRoute` builds the route of one Draft screen from the Draft. `draftIndexRoute` and `tradesRoute` are the routes of the Draft index and the Trades screen. `tradeCards(page)` finds the visible Trade cards of the Trades screen, and `tradeAssets(trade)` the Trade Assets of a card. `managersApiPath(draft)` is the API path of the Managers of a Draft. `expectNoDraftPolls(page, draft, intervals?)` runs the clock over three intervals, or `intervals`, and checks that no request for the Draft is sent. Install the clock first. `expectInProgressCommishView(page)` checks the Draft index of INDEX-09: the Commish Actions and League Details of an In Progress Draft for its Commissioner.
 
 ### Draft Board: `helpers/draft-board.ts`
 
@@ -274,9 +274,77 @@ The AngularJS toast has no role and no `data-testid`, so this helper asserts the
 
 `expectToast` passes when the first toast shows, so it cannot see a duplicate that arrives a moment later. `expectSingleToast(page, message)` waits for the network to go quiet, then asserts exactly one toast with that message.
 
+## Screenshot report
+
+A review aid that compares the appearance of the two clients. It is not a gate. For each screen, it captures the old client and the new client in Chromium at one desktop viewport (1280 x 720), as a full page. The report is a static page, `screenshot-report/index.html`. For each screen, it shows the old capture, the new capture, an overlay with the changed pixels in magenta, and the percentage of changed pixels. The largest difference is first. A screen that the tool cannot capture is above them, with its error.
+
+### Run it
+
+Start the stack, then run the tool in `e2e/`. Like the suite, each run resets the E2E database.
+
+```sh
+npm run screenshots                # each screen
+npm run screenshots -- -g Login    # the screens whose name matches
+```
+
+| Variable | Side | Default |
+| --- | --- | --- |
+| `SCREENSHOT_OLD_URL` | Old client | `http://localhost:8100` |
+| `SCREENSHOT_NEW_URL` | New client | `http://localhost:8101` |
+
+There is no new client before Phase 4. To try the tool now, put the AngularJS client on both sides. Each screen then shows 0%:
+
+```sh
+SCREENSHOT_NEW_URL=http://localhost:8100 npm run screenshots
+```
+
+### When you migrate a route group
+
+Each pull request that moves screens to the new client does these steps:
+
+1. Add each screen of the route group to `SCREENS` (see [Add a screen](#add-a-screen)). Add one entry for each viewer and Draft status that changes the appearance. The rows of `docs/flow-inventory.md` list them. Keep the entries of earlier pull requests.
+2. Run the tool with the AngularJS client on both sides. Each new entry must show 0%.
+3. Run the tool against the new client. Fix each difference that you did not intend. The footer version text differs on each screen that shows the footer.
+4. Before the commit, give the human reviewer a write-up in your hand-off message. The reviewer commits the work and puts the write-up in the pull request description, so write it for a reader of the pull request, ready to paste. It states:
+   - What changed.
+   - Which screens you added to the report.
+   - Each difference that remains in the report, with the reason. If none remains, say so.
+
+The tool captures a route as it loads. If a screen shows only after a click, such as a dialog, add an optional step for it to `ScreenState` in `screenshots/screens.ts`, and run it in `screenshots/capture.spec.ts` before the screenshot.
+
+### Add a screen
+
+Add an entry to `SCREENS` in `screenshots/screens.ts`:
+
+```ts
+{
+  name: 'Trades',
+  setup: async (api) => {
+    const draft = await api.createDraft(await api.registerCommissioner(), { status: 'In Progress' });
+
+    return { route: tradesRoute(draft), loaded: (page) => draftName(page, draft) };
+  },
+},
+```
+
+`name` is the heading in the report, and no two screens share one. `setup` creates the state of the screen with the [API setup helpers](#api-setup-setup-fixture-helpersapits). It runs once for both clients, so they show the same data. It returns:
+
+| Field | Value |
+| --- | --- |
+| `route` | The route of the screen |
+| `user` | The logged-in viewer, from `registerCommissioner` or `registerAdmin`. Leave it out for an anonymous viewer |
+| `loaded` | A locator that is visible when the screen has its data. Use role, label, or `data-testid`, which both clients share |
+| `mask` | Optional locators of areas that differ between two captures of one client, such as a running Pick Timer. The report paints them gray |
+
+For a Draft screen with no other state, `draftScreen(name, route, status)` in the same file does the same in one line.
+
+After you add a screen, run it with the AngularJS client on both sides. If it does not show 0%, add a `mask`.
+
 ## CI
 
 `.github/workflows/ci.yml` runs `composer check` in the developer box, then this suite. A push runs Chromium. A pull request runs Chromium, Firefox, WebKit, and Edge. A failed run keeps its report as an artifact.
+
+On a pull request, the Chromium job also makes the [screenshot report](#screenshot-report). It uploads the report as the `screenshot-report` zip file and links it from the run summary. A failed capture does not fail the job. Until Phase 4, CI puts the AngularJS client on both sides. Phase 4 removes `SCREENSHOT_NEW_URL` from `.github/workflows/ci.yml`.
 
 One job builds the AngularJS client, and each browser job downloads that build. `vendor/` is cached by the hash of `composer.lock`, and the yarn and npm downloads are cached by their lock files.
 
