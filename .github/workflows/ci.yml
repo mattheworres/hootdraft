@@ -16,10 +16,34 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Layers of the PHP image, cached by the Dockerfile. The E2E jobs read this cache and never write it.
+      # The two Compose files pass a different APP_UID, so only the layers before the usermod step are shared.
+      - name: Restore the PHP image layers
+        id: image-cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/php-image-cache
+          key: php-image-${{ hashFiles('docker/php/Dockerfile') }}
+
+      # The default Docker builder cannot export a layer cache
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the PHP image
+        run: |
+          cache_args=(--cache-from "type=local,src=$RUNNER_TEMP/php-image-cache")
+          if [ "${{ steps.image-cache.outputs.cache-hit }}" != 'true' ]; then
+            cache_args+=(--cache-to "type=local,dest=$RUNNER_TEMP/php-image-cache-new,mode=max")
+          fi
+          docker buildx build --load -t hootdraft-php --build-arg "APP_UID=$(id -u)" "${cache_args[@]}" docker/php
+          if [ -d "$RUNNER_TEMP/php-image-cache-new" ]; then
+            rm -rf "$RUNNER_TEMP/php-image-cache"
+            mv "$RUNNER_TEMP/php-image-cache-new" "$RUNNER_TEMP/php-image-cache"
+          fi
+
       - name: Start the developer box
         run: |
           cp docker/.env.example docker/.env
-          APP_UID=$(id -u) docker compose up -d --build --wait
+          docker compose up -d --wait
 
       # The mounted repo is owned by the runner's uid, which git in the container does not trust
       - name: Trust the mounted repository
@@ -112,15 +136,38 @@ jobs:
         working-directory: e2e
         run: npm ci
 
+      - name: Restore the PHP image layers
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/php-image-cache
+          key: php-image-${{ hashFiles('docker/php/Dockerfile') }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      # The stack and the browser do not depend on each other, so the stack starts in the background.
+      # A detached session keeps the runner from waiting on it. The next step reports its outcome.
+      - name: Start the E2E stack in the background
+        working-directory: e2e
+        run: |
+          cat > "$RUNNER_TEMP/stack.sh" <<'SCRIPT'
+          set -e
+          docker buildx build --load -t hootdraft-e2e-php --build-arg APP_UID=1000 \
+            --cache-from "type=local,src=$RUNNER_TEMP/php-image-cache" ../docker/php
+          docker compose -f stack/docker-compose.yml up -d --wait
+          docker compose -f stack/docker-compose.yml exec -T php composer install --no-interaction --no-progress
+          SCRIPT
+          setsid sh -c 'bash "$1" && result=ok || result=failed; echo "$result" > "$2"' _ \
+            "$RUNNER_TEMP/stack.sh" "$RUNNER_TEMP/stack.status" > "$RUNNER_TEMP/stack.log" 2>&1 < /dev/null &
+
       - name: Install the browser
         working-directory: e2e
         run: npx playwright install --with-deps ${{ matrix.browser == 'edge' && 'msedge' || matrix.browser }}
 
-      - name: Start the E2E stack
-        working-directory: e2e
+      - name: Wait for the E2E stack
         run: |
-          npm run stack:up
-          docker compose -f stack/docker-compose.yml exec -T php composer install --no-interaction --no-progress
+          until [ -f "$RUNNER_TEMP/stack.status" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/stack.log"
+          [ "$(cat "$RUNNER_TEMP/stack.status")" = ok ]
 
       # The checks of the helpers do not test a client, so they run in the Chromium job only
       - name: Run the E2E suite
