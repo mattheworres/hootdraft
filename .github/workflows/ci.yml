@@ -106,11 +106,15 @@ jobs:
       pull-requests: write
     env:
       REPORT_RETENTION_DAYS: 7
+      SHARD_TOTAL: 2
     strategy:
       fail-fast: false
       matrix:
         # Chromium on each push. All four browsers on a pull request, which is the gate before merge.
         browser: ${{ github.event_name == 'pull_request' && fromJSON('["chromium", "firefox", "webkit", "edge"]') || fromJSON('["chromium"]') }}
+        # Each browser runs its tests in two halves at the same time. Each shard pays the setup again, about 2 minutes.
+        # SHARD_TOTAL in the job env must equal the number of entries here.
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v6
 
@@ -159,9 +163,17 @@ jobs:
           setsid sh -c 'bash "$1" && result=ok || result=failed; echo "$result" > "$2"' _ \
             "$RUNNER_TEMP/stack.sh" "$RUNNER_TEMP/stack.status" > "$RUNNER_TEMP/stack.log" 2>&1 < /dev/null &
 
+      # --with-deps runs apt-get update over every package source of the runner image, and one that is down
+      # (packages.microsoft.com answered 403 once) fails the install. A later attempt usually works.
       - name: Install the browser
         working-directory: e2e
-        run: npx playwright install --with-deps ${{ matrix.browser == 'edge' && 'msedge' || matrix.browser }}
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps ${{ matrix.browser == 'edge' && 'msedge' || matrix.browser }} && exit 0
+            echo "::warning::Browser install attempt $attempt failed"
+            [ "$attempt" -lt 3 ] && sleep 15
+          done
+          exit 1
 
       - name: Wait for the E2E stack
         run: |
@@ -169,22 +181,22 @@ jobs:
           cat "$RUNNER_TEMP/stack.log"
           [ "$(cat "$RUNNER_TEMP/stack.status")" = ok ]
 
-      # The checks of the helpers do not test a client, so they run in the Chromium job only
+      # The checks of the helpers do not test a client, so they run in the Chromium jobs only
       - name: Run the E2E suite
         working-directory: e2e
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          E2E_PROGRESS_CHECK: E2E progress (${{ matrix.browser }})
+          E2E_PROGRESS_CHECK: E2E progress (${{ matrix.browser }}, ${{ matrix.shard }}/${{ env.SHARD_TOTAL }})
           # On a pull request, github.sha is the merge commit, which the checks box of the pull request does not show
           E2E_PROGRESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: npx playwright test --project=${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--project=helpers' || '' }}
+        run: npx playwright test --shard=${{ matrix.shard }}/$SHARD_TOTAL --project=${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--project=helpers' || '' }}
 
       - name: Keep the report of a failed run
         id: report
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: |
             e2e/playwright-report/
             e2e/test-results/
@@ -194,12 +206,12 @@ jobs:
         if: failure() && steps.report.outputs.artifact-url
         run: |
           expiry=$(date -u -d "+$REPORT_RETENTION_DAYS days" '+%b %-d %Y')
-          echo "[Playwright report of ${{ matrix.browser }}](${{ steps.report.outputs.artifact-url }}) (expires $expiry)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Playwright report of ${{ matrix.browser }}, shard ${{ matrix.shard }}/$SHARD_TOTAL](${{ steps.report.outputs.artifact-url }}) (expires $expiry)" >> "$GITHUB_STEP_SUMMARY"
 
       # A review aid, not a gate: a failed capture shows in the report and does not fail the job.
-      # It runs after the suite, because its global setup resets the E2E database.
+      # It runs after the suite, because its global setup resets the E2E database. One Chromium shard is enough.
       - name: Make the screenshot report
-        if: ${{ !cancelled() && matrix.browser == 'chromium' && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && matrix.browser == 'chromium' && matrix.shard == 1 && github.event_name == 'pull_request' }}
         continue-on-error: true
         timeout-minutes: 5
         working-directory: e2e
@@ -210,7 +222,7 @@ jobs:
 
       - name: Keep the screenshot report
         id: screenshots
-        if: ${{ !cancelled() && matrix.browser == 'chromium' && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && matrix.browser == 'chromium' && matrix.shard == 1 && github.event_name == 'pull_request' }}
         continue-on-error: true
         uses: actions/upload-artifact@v6
         with:

@@ -20,23 +20,39 @@ The 02L pull request added three changes: one client build for all browser jobs,
 ## Work
 
 - [x] Record the timings of the second run after the 02L pull request, in the same form as above
-- [ ] Cache the layers of the PHP image in the GitHub Actions cache, in `composer check` and in each browser job. The two Compose files pass a different `APP_UID`, so only the layers before the `usermod` step are shared. Check that the `apt-get` and PHP-extension layer comes from the cache on a second run
-- [ ] Start the E2E stack in the background while the browser installs, and wait for it before the suite runs. The two steps do not depend on each other
-- [ ] Ask the maintainer whether to shard the slowest browser jobs. A shard adds its own setup time, about 2 minutes today, but no test runs twice. Do it only if the maintainer agrees
+- [x] Cache the layers of the PHP image in the GitHub Actions cache, in `composer check` and in each browser job. The two Compose files pass a different `APP_UID`, so only the layers before the `usermod` step are shared. Check that the `apt-get` and PHP-extension layer comes from the cache on a second run
+- [x] Start the E2E stack in the background while the browser installs, and wait for it before the suite runs. The two steps do not depend on each other
+- [x] Ask the maintainer whether to shard the slowest browser jobs. A shard adds its own setup time, about 2 minutes today, but no test runs twice. Do it only if the maintainer agrees. The maintainer agreed on 2026-12-11: two shards for each of the four browsers
 - [ ] Record the new timings and runner minutes of a pull request run here, next to the baseline
 
 ## Baseline after 02L
 
-Run 48614350340 (02V pull request, caches from 02L warm). Suite times are not recorded here, because the run had not finished.
+Run 48614350340 (02V pull request, caches from 02L warm, 339 tests).
 
 - `composer check`: 148s. "Start the developer box" 73s, `composer check` 68s.
-- Edge: install the browser 32s, start the E2E stack 68s.
-- WebKit: install the browser 27s, start the E2E stack 63s.
-- Firefox: install the browser 167s.
+- Edge: install the browser 32s, start the E2E stack 68s, suite 653s.
+- WebKit: install the browser 27s, start the E2E stack 63s, suite 643s.
+- Chromium: suite 677s.
+- Firefox: install the browser 167s, suite 729s.
 
-## Written, not yet run in CI
+The suite has doubled since run 45857262402, so the suite is now most of each job.
 
-The layer cache and the background stack are in `.github/workflows/ci.yml`. Each Compose file got a fixed `image:` name, so CI builds the image with the cache and starts without `--build`. The cache is keyed by the Dockerfile, and only `composer check` writes it. The first run on the branch fills it. On the second run, check that the `apt-get` layer says `CACHED` in the build log, then record the timings.
+## Layer cache and background stack
+
+Run 48719225812 (02W pull request). Each Compose file has a fixed `image:` name, so CI builds the image with the cache and starts without `--build`. The cache is keyed by the Dockerfile, and only `composer check` writes it.
+
+- Attempt 1 (cache empty): `composer check` 175s. It built the image in 65s and saved the cache. The browser jobs read that cache: the `apt-get` and PHP-extension layer said `CACHED`, and "Wait for the E2E stack" took 1–20s, where starting the stack took 63–85s before.
+- Attempt 2 (cache warm): `composer check` 118s. Building the image took 9s and starting the box 15s, where "Start the developer box" took 73s before.
+- Suites in attempt 1: WebKit 805s, Firefox 710s, Edge 652s, Chromium 597s. The jobs took 688–865s.
+- Attempt 2 failed in "Install the browser" for Chromium: `packages.microsoft.com` answered 403 to `apt-get update`. The install step now tries three times.
+- Suites in attempt 2: Firefox 795s, WebKit 726s, Edge 652s. Installing the browser took 24–57s, and "Wait for the E2E stack" took 0–13s. The jobs took 717–862s.
+- Attempt 3 ran Chromium again and passed: suite 624s, screenshot report 18s, job 722s.
+
+## Shards
+
+Each of the four browsers runs in two shards (`--shard=N/2`, a `shard` axis in the matrix). The config has `fullyParallel: true`, so Playwright splits by test: the Chromium shards hold 183 and 182 tests. The helper checks are split across the Chromium shards like the other tests. Today all 26 fall in shard 1. The screenshot report runs in Chromium shard 1 only. Each shard has its own progress check, "E2E progress (browser, N/2)", and its own failure report.
+
+The job names change from `E2E (chromium)` to `E2E (chromium, 1)`. The ruleset on `develop` requires no status checks, so no setting needs the old names.
 
 ## Not in scope
 
