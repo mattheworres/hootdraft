@@ -4,7 +4,7 @@
 
 [![CodeScene Hotspot Code Health](https://codescene.io/projects/87757/status-badges/hotspot-code-health?component-name=Hootdraft)](https://codescene.io/projects/87757/architecture/biomarkers?component=Hootdraft)
 [![CodeScene Average Code Health](https://codescene.io/projects/87757/status-badges/average-code-health?component-name=Hootdraft)](https://codescene.io/projects/87757/architecture/biomarkers?component=Hootdraft)
-[![CodeScene System Mastery](https://codescene.io/projects/87757/status-badges/system-mastery?component-name=Hootdraft)](https://codescene.io/projects/87757/)
+[![CodeScene System Mastery](https://codescene.io/projects/87757/status-badges/system-mastery)](https://codescene.io/projects/87757)
 [![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/mattheworres/hootdraft/badges/quality-score.png?b=develop)](https://scrutinizer-ci.com/g/mattheworres/hootdraft/?branch=develop)
 [![Join the chat at https://gitter.im/mattheworres/phpdraft](https://badges.gitter.im/mattheworres/phpdraft.svg)](https://gitter.im/mattheworres/phpdraft?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](http://www.gnu.org/licenses/gpl-3.0)

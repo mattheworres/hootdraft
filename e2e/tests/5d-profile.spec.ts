@@ -37,9 +37,18 @@ function emailWarning(page: Page) {
   return page.getByTestId('email-change-warning');
 }
 
+async function expectProfileLoaded(page: Page, name: string) {
+  await expect(nameField(page)).toHaveValue(name);
+  await expect(nameField(page)).toBeVisible();
+  // ngAnimate shows the form a frame after the values arrive, and WebKit applies the autofocus of the Email field
+  // at a later frame. Focus that moves in the middle of a fill sends the text to the Email field, so the test
+  // waits two frames before it fills a field.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
 async function openProfile(page: Page, user: LoggedInUser) {
   await page.goto('/profile');
-  await expect(nameField(page)).toHaveValue(user.name);
+  await expectProfileLoaded(page, user.name);
 }
 
 async function openProfileLoggedIn(page: Page, context: BrowserContext, setup: ApiSetup) {
@@ -89,7 +98,7 @@ test('PROFILE-02 a new name is saved and the client goes to the last route that 
   const newName = `${commissioner.name} Jr`;
 
   await userLink(page, commissioner.name).click();
-  await expect(nameField(page)).toHaveValue(commissioner.name);
+  await expectProfileLoaded(page, commissioner.name);
   await nameField(page).fill(newName);
   await currentPasswordField(page).fill(commissioner.password);
   await updateButton(page).click();

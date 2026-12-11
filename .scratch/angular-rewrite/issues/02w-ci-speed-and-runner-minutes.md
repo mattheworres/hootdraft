@@ -52,6 +52,10 @@ Run 48719225812 (02W pull request). Each Compose file has a fixed `image:` name,
 
 Each of the four browsers runs in two shards (`--shard=N/2`, a `shard` axis in the matrix). The config has `fullyParallel: true`, so Playwright splits by test: the Chromium shards hold 183 and 182 tests. The helper checks are split across the Chromium shards like the other tests. Today all 26 fall in shard 1. The screenshot report runs in Chromium shard 1 only. Each shard has its own progress check, "E2E progress (browser, N/2)", and its own failure report.
 
+Run 48726092032 (02W pull request, first run with shards, cache warm): 10m45s, against about 16.5 minutes for run 48719225812. The eight shard jobs took 354–509s. With `composer check` (129s) and the client build (26s), the run used about 60 runner minutes, against about 54.
+
+That run failed PROFILE-02 in WebKit shard 1. ngAnimate shows the profile form a frame after its values arrive, and WebKit applied the autofocus of the Email field at a later frame, in the middle of the fill of the password. `5d-profile.spec.ts` now waits two frames after the form shows, before it fills a field.
+
 The job names change from `E2E (chromium)` to `E2E (chromium, 1)`. The ruleset on `develop` requires no status checks, so no setting needs the old names.
 
 ## Not in scope
