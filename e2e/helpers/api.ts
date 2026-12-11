@@ -105,28 +105,15 @@ export function emailFor(user: Pick<Credentials, 'name'>): string {
   return `${user.name.toLowerCase().replaceAll(' ', '-')}@e2e.example`;
 }
 
-const DEADLOCK_RETRIES = 3;
-
-/**
- * Sends a setup request and returns the JSON answer. An answer that is not a success is an error.
- *
- * The API can answer a write with a database deadlock when tests write at the same time, for example when two
- * Drafts go In Progress together. The database rolls the write back, so the request is safe to send again.
- */
+/** Sends a setup request and returns the JSON answer. An answer that is not a success is an error. */
 async function send<T>(sendRequest: () => Promise<APIResponse>, action: string): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    const response = await sendRequest();
+  const response = await sendRequest();
 
-    if (response.ok()) {
-      return (await response.json()) as T;
-    }
-
-    const body = await response.text();
-
-    if (attempt === DEADLOCK_RETRIES || !body.includes('Deadlock found')) {
-      throw new Error(`API setup could not ${action}: ${response.status()} ${body}`);
-    }
+  if (!response.ok()) {
+    throw new Error(`API setup could not ${action}: ${response.status()} ${await response.text()}`);
   }
+
+  return (await response.json()) as T;
 }
 
 /**

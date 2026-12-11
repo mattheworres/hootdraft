@@ -79,6 +79,7 @@ jobs:
     permissions:
       contents: read
       checks: write
+      pull-requests: write
     env:
       REPORT_RETENTION_DAYS: 7
     strategy:
@@ -170,9 +171,27 @@ jobs:
           path: e2e/screenshot-report/
           retention-days: ${{ env.REPORT_RETENTION_DAYS }}
 
-      - name: Link the screenshot report in the run summary
+      # The summary comes first: a fork's read-only token makes the comment fail, which is fine.
+      # One comment per pull request, edited in place on each push.
+      - name: Link the screenshot report in the run summary and a pull request comment
         if: ${{ !cancelled() && steps.screenshots.outputs.artifact-url }}
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT_URL: ${{ steps.screenshots.outputs.artifact-url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
           expiry=$(date -u -d "+$REPORT_RETENTION_DAYS days" '+%b %-d %Y')
-          echo "[Screenshot report](${{ steps.screenshots.outputs.artifact-url }}) (zip file, expires $expiry)" >> "$GITHUB_STEP_SUMMARY"
+          link="[Screenshot report]($REPORT_URL) for ${COMMIT:0:7} (zip file, expires $expiry)"
+          echo "$link" >> "$GITHUB_STEP_SUMMARY"
+
+          marker='<!-- screenshot-report -->'
+          body="$marker"$'\n'"$link"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
+            --jq "map(select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))) | first | .id // empty" | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -f body="$body"
+          fi

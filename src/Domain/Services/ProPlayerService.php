@@ -146,7 +146,8 @@ class ProPlayerService {
     }
 
     try {
-      $this->transactions->Run(fn () => $this->proPlayers->SaveProPlayers($league, $pro_players));
+      // No retry: saving sets the ID on each player passed in, and a second run refuses a player that has an ID
+      $this->transactions->RunWithoutRetry(fn () => $this->proPlayers->SaveProPlayers($league, $pro_players));
 
       $response->success = true;
     } catch (\Exception $e) {
