@@ -16,10 +16,34 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Layers of the PHP image, cached by the Dockerfile. The E2E jobs read this cache and never write it.
+      # The two Compose files pass a different APP_UID, so only the layers before the usermod step are shared.
+      - name: Restore the PHP image layers
+        id: image-cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/php-image-cache
+          key: php-image-${{ hashFiles('docker/php/Dockerfile') }}
+
+      # The default Docker builder cannot export a layer cache
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the PHP image
+        run: |
+          cache_args=(--cache-from "type=local,src=$RUNNER_TEMP/php-image-cache")
+          if [ "${{ steps.image-cache.outputs.cache-hit }}" != 'true' ]; then
+            cache_args+=(--cache-to "type=local,dest=$RUNNER_TEMP/php-image-cache-new,mode=max")
+          fi
+          docker buildx build --load -t hootdraft-php --build-arg "APP_UID=$(id -u)" "${cache_args[@]}" docker/php
+          if [ -d "$RUNNER_TEMP/php-image-cache-new" ]; then
+            rm -rf "$RUNNER_TEMP/php-image-cache"
+            mv "$RUNNER_TEMP/php-image-cache-new" "$RUNNER_TEMP/php-image-cache"
+          fi
+
       - name: Start the developer box
         run: |
           cp docker/.env.example docker/.env
-          APP_UID=$(id -u) docker compose up -d --build --wait
+          docker compose up -d --wait
 
       # The mounted repo is owned by the runner's uid, which git in the container does not trust
       - name: Trust the mounted repository
@@ -82,11 +106,15 @@ jobs:
       pull-requests: write
     env:
       REPORT_RETENTION_DAYS: 7
+      SHARD_TOTAL: 2
     strategy:
       fail-fast: false
       matrix:
         # Chromium on each push. All four browsers on a pull request, which is the gate before merge.
         browser: ${{ github.event_name == 'pull_request' && fromJSON('["chromium", "firefox", "webkit", "edge"]') || fromJSON('["chromium"]') }}
+        # Each browser runs its tests in two halves at the same time. Each shard pays the setup again, about 2 minutes.
+        # SHARD_TOTAL in the job env must equal the number of entries here.
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v6
 
@@ -112,32 +140,63 @@ jobs:
         working-directory: e2e
         run: npm ci
 
-      - name: Install the browser
-        working-directory: e2e
-        run: npx playwright install --with-deps ${{ matrix.browser == 'edge' && 'msedge' || matrix.browser }}
+      - name: Restore the PHP image layers
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/php-image-cache
+          key: php-image-${{ hashFiles('docker/php/Dockerfile') }}
 
-      - name: Start the E2E stack
+      - uses: docker/setup-buildx-action@v4
+
+      # The stack and the browser do not depend on each other, so the stack starts in the background.
+      # A detached session keeps the runner from waiting on it. The next step reports its outcome.
+      - name: Start the E2E stack in the background
         working-directory: e2e
         run: |
-          npm run stack:up
+          cat > "$RUNNER_TEMP/stack.sh" <<'SCRIPT'
+          set -e
+          docker buildx build --load -t hootdraft-e2e-php --build-arg APP_UID=1000 \
+            --cache-from "type=local,src=$RUNNER_TEMP/php-image-cache" ../docker/php
+          docker compose -f stack/docker-compose.yml up -d --wait
           docker compose -f stack/docker-compose.yml exec -T php composer install --no-interaction --no-progress
+          SCRIPT
+          setsid sh -c 'bash "$1" && result=ok || result=failed; echo "$result" > "$2"' _ \
+            "$RUNNER_TEMP/stack.sh" "$RUNNER_TEMP/stack.status" > "$RUNNER_TEMP/stack.log" 2>&1 < /dev/null &
 
-      # The checks of the helpers do not test a client, so they run in the Chromium job only
+      # --with-deps runs apt-get update over every package source of the runner image, and one that is down
+      # (packages.microsoft.com answered 403 once) fails the install. A later attempt usually works.
+      - name: Install the browser
+        working-directory: e2e
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps ${{ matrix.browser == 'edge' && 'msedge' || matrix.browser }} && exit 0
+            echo "::warning::Browser install attempt $attempt failed"
+            [ "$attempt" -lt 3 ] && sleep 15
+          done
+          exit 1
+
+      - name: Wait for the E2E stack
+        run: |
+          until [ -f "$RUNNER_TEMP/stack.status" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/stack.log"
+          [ "$(cat "$RUNNER_TEMP/stack.status")" = ok ]
+
+      # The checks of the helpers do not test a client, so they run in the Chromium jobs only
       - name: Run the E2E suite
         working-directory: e2e
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          E2E_PROGRESS_CHECK: E2E progress (${{ matrix.browser }})
+          E2E_PROGRESS_CHECK: E2E progress (${{ matrix.browser }}, ${{ matrix.shard }}/${{ env.SHARD_TOTAL }})
           # On a pull request, github.sha is the merge commit, which the checks box of the pull request does not show
           E2E_PROGRESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: npx playwright test --project=${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--project=helpers' || '' }}
+        run: npx playwright test --shard=${{ matrix.shard }}/$SHARD_TOTAL --project=${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--project=helpers' || '' }}
 
       - name: Keep the report of a failed run
         id: report
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: |
             e2e/playwright-report/
             e2e/test-results/
@@ -147,12 +206,12 @@ jobs:
         if: failure() && steps.report.outputs.artifact-url
         run: |
           expiry=$(date -u -d "+$REPORT_RETENTION_DAYS days" '+%b %-d %Y')
-          echo "[Playwright report of ${{ matrix.browser }}](${{ steps.report.outputs.artifact-url }}) (expires $expiry)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Playwright report of ${{ matrix.browser }}, shard ${{ matrix.shard }}/$SHARD_TOTAL](${{ steps.report.outputs.artifact-url }}) (expires $expiry)" >> "$GITHUB_STEP_SUMMARY"
 
       # A review aid, not a gate: a failed capture shows in the report and does not fail the job.
-      # It runs after the suite, because its global setup resets the E2E database.
+      # It runs after the suite, because its global setup resets the E2E database. One Chromium shard is enough.
       - name: Make the screenshot report
-        if: ${{ !cancelled() && matrix.browser == 'chromium' && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && matrix.browser == 'chromium' && matrix.shard == 1 && github.event_name == 'pull_request' }}
         continue-on-error: true
         timeout-minutes: 5
         working-directory: e2e
@@ -163,7 +222,7 @@ jobs:
 
       - name: Keep the screenshot report
         id: screenshots
-        if: ${{ !cancelled() && matrix.browser == 'chromium' && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && matrix.browser == 'chromium' && matrix.shard == 1 && github.event_name == 'pull_request' }}
         continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
