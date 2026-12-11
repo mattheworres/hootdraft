@@ -53,7 +53,7 @@ All of it comes from the Angular CLI: the TypeScript and Angular compilers, esbu
 8. **Multi-viewer flows.** Two browser sessions at the same time: a Commissioner enters a Pick and a second viewer sees it. This includes the Draft Password prompt.
 9. **Defects in the AngularJS client.** The test asserts the correct behavior, is marked as a known failure on AngularJS, and is recorded in the inventory. Each such row needs the maintainer's approval. The AngularJS code is not fixed.
 10. **Unit tests.** Vitest, for stores and pure logic only (Draft Order, timer calculation, polling state). Written test-first. Components have no unit tests.
-11. **Appearance.** Each pull request adds the screens that it migrates to the screenshot report and gets the report: old client, new client, and a pixel difference overlay. Before the commit, the agent gives the human reviewer a write-up of what changed and of each remaining difference, and the reviewer puts it in the pull request description. Chromium only, one desktop viewport. The report is a static HTML page in a zip file linked from the CI summary. It is a review aid, not a gate.
+11. **Appearance.** Each pull request adds the screens that it migrates to the screenshot report and gets the report: old client, new client, and a pixel difference overlay. Before the commit, the agent gives the human reviewer a write-up of what changed and of each remaining difference, and the reviewer puts it in the pull request description. Chromium only, one desktop viewport. The report is a static HTML page in a zip file linked from the CI summary and from a pull request comment. It is a review aid, not a gate.
 
 ### 2.4 Process
 

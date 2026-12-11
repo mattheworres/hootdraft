@@ -342,7 +342,7 @@ After you add a screen, run it with the AngularJS client on both sides. If it do
 
 `.github/workflows/ci.yml` runs `composer check` in the developer box, then this suite. A push runs Chromium. A pull request runs Chromium, Firefox, WebKit, and Edge. A failed run keeps its report as an artifact.
 
-On a pull request, the Chromium job also makes the [screenshot report](#screenshot-report). It uploads the report as the `screenshot-report` zip file and links it from the run summary. A failed capture does not fail the job. Until Phase 4, CI puts the AngularJS client on both sides. Phase 4 removes `SCREENSHOT_NEW_URL` from `.github/workflows/ci.yml`.
+On a pull request, the Chromium job also makes the [screenshot report](#screenshot-report). It uploads the report as the `screenshot-report` zip file and links it from the run summary and from a pull request comment, which each push updates. A failed capture does not fail the job. Until Phase 4, CI puts the AngularJS client on both sides. Phase 4 removes `SCREENSHOT_NEW_URL` from `.github/workflows/ci.yml`.
 
 One job builds the AngularJS client, and each browser job downloads that build. `vendor/` is cached by the hash of `composer.lock`, and the yarn and npm downloads are cached by their lock files.
 
