@@ -10,12 +10,17 @@ namespace HootDraft\Domain\Entities;
  * @property bool $draft_visible True if the draft is publicly visible, false otherwise
  * @property string $commish_name Name of the owning commissioner. Comes as an outer join with users.
  * @property string $status_display A string that can be used in display of the draft's status
- * @property array $sports_teams An array of all of the teams in the League. Capitalized abbreviation is key, full name is value.
- * @property array $sports_positions An array of all the positions in the League. Capitalized abbreviation is key, full name is value.
- * @property array $sports_colors An array of all the colors used for each position in the draft. Capitalized position abbreviation is key, hex color string is value (with # prepended)
- * @property array $sports Array of all League keys (the values allowed for $draft_sport)
- * @property array $styles Array of all possible values used for $draft_style
- * @property array $statuses Array of all possible values used for $draft_status
+ * @property array|null $teams An array of all of the teams in the League. Capitalized abbreviation is key, full name is value.
+ * @property array|null $historical_teams The teams the League had before, in the same shape as $teams
+ * @property array|null $positions An array of all the positions in the League. Capitalized abbreviation is key, full name is value.
+ * @property array|null $sports Array of all League keys (the values allowed for $draft_sport)
+ * @property array|null $styles Array of all possible values used for $draft_style
+ * @property array|null $statuses Array of all possible values used for $draft_status
+ * @property array|null $depthChartPositions The Depth Chart positions of a Draft that uses them
+ * @property bool|string $setting_up Set from the status when the Draft loads. An empty string on a locked Draft.
+ * @property bool|string $in_progress Same as $setting_up
+ * @property bool|string $complete Same as $setting_up
+ * @property string $draft_create_time When the Draft was created. An empty string on a locked Draft.
  */
 // Fetched with PDO::FETCH_CLASS/FETCH_INTO and decorated with display/security properties (draft_visible,
 // is_locked, display_status, draft_create_time, ...) that are not columns, so dynamic properties stay.
@@ -48,7 +53,7 @@ class Draft {
   /** @var string $draft_style Either 'serpentine' or 'standard' */
   public $draft_style;
 
-  /** @var int $draft_rounds Number of rounds draft will have in total */
+  /** @var int|string $draft_rounds Number of rounds draft will have in total. An empty string on a locked Draft. */
   public $draft_rounds;
   
   /** @var int $draft_rounds Counter used to determine if a board is stale and needs updating. */
@@ -57,22 +62,22 @@ class Draft {
   /** @var string $draft_password Determines draft visibility */
   public $draft_password;
 
-  /** @var string $draft_start_time datetime of when the draft was put into "started" status */
+  /** @var string|null $draft_start_time datetime of when the draft was put into "started" status */
   public $draft_start_time;
 
-  /** @var string $draft_end_time datetime of when the draft was put into "complete" status */
+  /** @var string|null $draft_end_time datetime of when the draft was put into "complete" status */
   public $draft_end_time;
 
   /** @var string $draft_stats_generated datetime of when the statistics for the draft were generated */
   public $draft_stats_generated;
 
-  /** @var int $draft_current_round */
+  /** @var int|string $draft_current_round An empty string on a locked Draft */
   public $draft_current_round;
 
-  /** @var int $draft_current_pick */
+  /** @var int|string $draft_current_pick An empty string on a locked Draft */
   public $draft_current_pick;
 
-  /** @var bool $nfl_extended Whether or not this draft uses extended NFL positions */
+  /** @var bool|null $nfl_extended Whether or not this draft uses extended NFL positions */
   public $nfl_extended;
 
   /**

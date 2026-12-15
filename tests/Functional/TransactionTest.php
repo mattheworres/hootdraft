@@ -23,7 +23,7 @@ class TransactionTest extends CommishDraftTestCase
         $this->createUser('Rolled');
 
         // A PHP \Error, not an \Exception: the services catch only \Exception, so the helper must roll this back itself
-        return strlen(array());
+        throw new \TypeError('A PHP error');
       });
       $this->fail('The error was not rethrown');
     } catch (\TypeError) {

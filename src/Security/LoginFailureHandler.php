@@ -6,10 +6,12 @@ use HootDraft\Domain\Models\EmailVerificationResend;
 use HootDraft\Domain\Models\HootDraftResponse;
 use HootDraft\Domain\Repositories\LoginUserRepository;
 use HootDraft\Domain\Services\LoginUserService;
+use HootDraft\Http\TooManyRequests;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Authentication\AuthenticationFailureHandlerInterface;
 
 /**
@@ -27,6 +29,12 @@ class LoginFailureHandler implements AuthenticationFailureHandlerInterface
 
   public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
   {
+    if ($exception instanceof TooManyLoginAttemptsAuthenticationException) {
+      $minutes = (int) ($exception->getMessageData()['%minutes%'] ?? 1);
+
+      return TooManyRequests::response(new \DateTimeImmutable("+$minutes minutes"));
+    }
+
     if ($exception instanceof EmailUnverifiedException) {
       $response = new HootDraftResponse(false, [$this->emailUnverifiedMessage($exception->getEmail())]);
     } else {

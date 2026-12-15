@@ -44,9 +44,10 @@ const shownDate = (daysAgo: number) =>
     month: 'long',
     day: 'numeric',
     year: 'numeric',
+    timeZone: 'UTC',
   });
-// The server clock sets the date, and the test reads its own clock later. Across midnight, or with the Docker clock
-// behind, the server date is the day before.
+// The server clock sets the date, and the screen shows it as a UTC date. The test reads its own clock later. Across
+// midnight UTC, or with the Docker clock behind, the server date is the day before.
 const generatedJustNow = () => new RegExp(`^(?:${shownDate(0)}|${shownDate(1)})\\s+\\(view\\)$`);
 
 /** A Complete Draft of one Round and two Managers. Its Draft Stats are made with the last Pick. */

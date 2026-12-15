@@ -5,6 +5,7 @@
 # reCAPTCHA verification and password hash verification are different things.
 verification-without-email | src/Domain/Services/RecaptchaVerifier.php | *
 verification-without-email | src/Controller/AuthenticationController.php | RecaptchaVerifier
+verification-without-email | src/CacheWarmer/RecaptchaSecretCheck.php | RecaptchaVerifier
 verification-without-email | src/Controller/AuthenticationController.php | recaptcha->Verify(
 verification-without-email | src/Domain/Validators/LoginUserValidator.php | ->verify(
 verification-without-email | tests/Unit/Security/LegacyHashMigrationTest.php | *

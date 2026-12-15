@@ -27,20 +27,24 @@ class DraftValidator {
   ) {
   }
 
-  public function IsDraftViewableForUser($draft_id, Request $request) {
+  public function DraftViewAccess($draft_id, Request $request): DraftViewAccess {
     $draft = $this->draftRepository->Load($draft_id);
     $current_user = $this->currentUser->get();
-    $draft_password = $request->headers->get($this->draftPasswordHeader, '');
+    $draft_password = (string) $request->headers->get($this->draftPasswordHeader, '');
 
     if ($current_user != null && ($draft->commish_id == $current_user->getId() || $current_user->isAdmin())) {
-      return true;
+      return DraftViewAccess::Open;
     }
 
-    if (empty($draft->draft_password) || hash_equals((string) $draft->draft_password, (string) $draft_password)) {
-      return true;
+    if (empty($draft->draft_password)) {
+      return DraftViewAccess::Open;
     }
 
-    return false;
+    if ($draft_password === '') {
+      return DraftViewAccess::NoPassword;
+    }
+
+    return hash_equals((string) $draft->draft_password, $draft_password) ? DraftViewAccess::RightPassword : DraftViewAccess::WrongPassword;
   }
 
   public function IsDraftEditableForUser(Draft $draft, ?User $current_user) {

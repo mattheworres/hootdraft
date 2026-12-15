@@ -121,9 +121,7 @@ class ManagerRepository {
     $save_stmt = $this->pdo->prepare("INSERT INTO managers (manager_id, draft_id, manager_name, draft_order) VALUES (NULL, ?, ?, ?)");
     $save_stmt->bindParam(1, $manager->draft_id);
     $save_stmt->bindParam(2, $manager->manager_name);
-    $save_stmt->bindParam(3, $new_draft_order);
-
-    $new_draft_order = $this->_GetLowestDraftorder($manager->draft_id) + 1;
+    $save_stmt->bindValue(3, $this->_GetLowestDraftorder($manager->draft_id) + 1);
 
     if (!$save_stmt->execute()) {
       throw new \Exception("Unable to create new manager: " . implode(' ', $this->pdo->errorInfo()));

@@ -10,6 +10,12 @@
         <env name="APP_ENV" value="test" force="true"/>
         <env name="APP_DEBUG" value="0" force="true"/>
         <env name="RECAPTCHA_SECRET" value="" force="true"/>
+        <env name="RATE_LIMIT_LOGIN" value="100000" force="true"/>
+        <env name="RATE_LIMIT_LOGIN_IP" value="100000" force="true"/>
+        <env name="RATE_LIMIT_ACCOUNT" value="100000" force="true"/>
+        <env name="RATE_LIMIT_INVITE" value="100000" force="true"/>
+        <env name="RATE_LIMIT_DRAFT_PASSWORD" value="100000" force="true"/>
+        <env name="RATE_LIMIT_DEPTH_CHART" value="100000" force="true"/>
         <env name="KERNEL_CLASS" value="HootDraft\Kernel" force="true"/>
     </php>
     <testsuites>

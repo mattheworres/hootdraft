@@ -17,7 +17,7 @@ class UserProvider implements UserProviderInterface, PasswordUpgraderInterface
   {
   }
 
-  public function loadUserByIdentifier(string $identifier): UserInterface
+  public function loadUserByIdentifier(string $identifier): User
   {
     $stmt = $this->pdo->prepare('SELECT id, email, name, password, salt, roles, enabled, emailVerified FROM users WHERE email = ? LIMIT 1');
     $stmt->execute([strtolower($identifier)]);

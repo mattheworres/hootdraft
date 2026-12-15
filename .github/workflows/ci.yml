@@ -125,7 +125,7 @@ jobs:
           cache-dependency-path: e2e/package-lock.json
 
       - name: Get the built client
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: client
 

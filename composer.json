@@ -8,14 +8,15 @@
         "egulias/email-validator": "^4.0",
         "google/recaptcha": "^1.5",
         "phpfastcache/phpfastcache": "^9.2",
-        "phpmailer/phpmailer": "^7.0",
+        "phpmailer/phpmailer": "^7.4",
         "robmorgan/phinx": "^0.16",
         "symfony/dotenv": "8.1.*",
         "symfony/framework-bundle": "8.1.*",
         "symfony/monolog-bundle": "^4.0",
+        "symfony/rate-limiter": "8.1.*",
         "symfony/runtime": "8.1.*",
         "symfony/security-bundle": "8.1.*",
-        "twig/twig": "^3.30"
+        "twig/twig": "^3.31.1"
     },
     "require-dev": {
         "deployer/deployer": "^8.0",

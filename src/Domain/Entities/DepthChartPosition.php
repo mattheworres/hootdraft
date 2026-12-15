@@ -12,7 +12,7 @@ class DepthChartPosition {
   /** @var int $id The unique identifier for this depth chart position */
   public $id;
 
-  /** @var int $draft_id The foreign key link to the draft that this position belongs to */
+  /** @var int|null $draft_id The foreign key link to the draft that this position belongs to */
   public $draft_id;
 
   /** @var string $position The position this object represents */

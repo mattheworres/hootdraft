@@ -40,7 +40,8 @@ class ProPlayerController
 
     $validity = $this->validator->IsUploadLeagueValid($league, $file);
 
-    if (!$validity->success) {
+    // The validator refuses a missing file, so the second test only tells the type checker
+    if (!$validity->success || $file === null) {
       return new JsonResponse($validity, $validity->responseType());
     }
 

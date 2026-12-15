@@ -10,6 +10,8 @@ class RecaptchaVerifier {
   /** Our own error code, for a failure the reCAPTCHA library gave no code for */
   private const FAILED = 'recaptcha-failed';
 
+  public const MISSING_SECRET = 'RECAPTCHA_SECRET is empty, so every reCAPTCHA check fails. Set it in .env.local or the environment.';
+
   public function __construct(
     #[Autowire('%hootdraft.recaptcha_secret%')] private string $secret,
     #[Autowire('%kernel.debug%')] private bool $debug,
@@ -26,7 +28,7 @@ class RecaptchaVerifier {
       }
 
       // In production a missing secret fails every verification, it never opens the door
-      $this->logger->critical('RECAPTCHA_SECRET is empty, so every reCAPTCHA check fails. Set it in .env.local or the environment.');
+      $this->logger->critical(self::MISSING_SECRET);
 
       return [self::FAILED];
     }

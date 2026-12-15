@@ -2,6 +2,7 @@
 
 namespace HootDraft\Tests\Functional;
 
+use HootDraft\Domain\Repositories\ManagerRepository;
 use PHPUnit\Framework\Attributes\Group;
 
 /** Public manager list, commissioner manager CRUD and the depth chart position lookup, against the migrated test DB. */
@@ -197,6 +198,32 @@ class ManagerTest extends CommishDraftTestCase
 
     $this->assertSame(400, $response->getStatusCode());
     $this->assertSame(['First', 'Second'], $this->names($id));
+  }
+
+  public function testADatabaseFailureReachesTheLogAndNotTheResponse(): void
+  {
+    $alice = $this->createUser('Alice');
+    $id = $this->createDraft($alice, 'undrafted');
+    $manager = $this->createManager($id, 'First', 1);
+    $this->logInSuccessfully('Alice');
+
+    $this->keepKernelBetweenCalls = true;
+    $failing = new class(static::getContainer()->get(\PDO::class)) extends ManagerRepository {
+      public function Update(\HootDraft\Domain\Entities\Manager $manager) {
+        throw new \PDOException("SQLSTATE[42S22]: Column not found: 1054 Unknown column 'manager_secret' in 'field list'");
+      }
+    };
+    static::getContainer()->set(ManagerRepository::class, $failing);
+
+    $response = $this->call('PUT', "/commish/draft/$id/manager/$manager", ['name' => 'Renamed']);
+
+    $this->assertSame(400, $response->getStatusCode());
+    $this->assertSame(['success' => false, 'errors' => ['Unable to update the manager.']], $this->json($response));
+    $this->assertStringNotContainsString('SQLSTATE', $response->getContent());
+    $this->assertStringNotContainsString('manager_secret', $response->getContent());
+
+    $messages = array_column(static::getContainer()->get('monolog.handler.test')->getRecords(), 'message');
+    $this->assertNotEmpty(array_filter($messages, fn ($message) => str_contains($message, 'SQLSTATE[42S22]')));
   }
 
   public function testUpdateAcceptsEitherNameKey(): void

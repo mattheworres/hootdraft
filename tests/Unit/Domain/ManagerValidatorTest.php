@@ -6,7 +6,9 @@ use HootDraft\Domain\Entities\Draft;
 use HootDraft\Domain\Entities\Manager;
 use HootDraft\Domain\Repositories\ManagerRepository;
 use HootDraft\Domain\Validators\ManagerValidator;
+use HootDraft\Tests\Support\DatabaseFailure;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class ManagerValidatorTest extends TestCase
 {
@@ -19,7 +21,12 @@ class ManagerValidatorTest extends TestCase
     $this->repository->method('GetNumberOfCurrentManagers')->willReturn(2);
     $this->repository->method('NameIsUnique')->willReturn(true);
     $this->repository->method('ManagerExists')->willReturn(true);
-    $this->sut = new ManagerValidator($this->repository);
+    $this->sut = $this->validator($this->repository);
+  }
+
+  private function validator(ManagerRepository $repository, ?LoggerInterface $logger = null): ManagerValidator
+  {
+    return new ManagerValidator($repository, $logger ?? $this->createStub(LoggerInterface::class));
   }
 
   private function manager(?string $name, int $draftId = 5, ?int $id = null): Manager
@@ -46,8 +53,21 @@ class ManagerValidatorTest extends TestCase
     $repository->method('GetNumberOfCurrentManagers')->willReturn(2);
     $repository->method('NameIsUnique')->willReturn(false);
 
-    $response = (new ManagerValidator($repository))->IsManagerValidForCreate(5, $this->manager('Alice'));
+    $response = ($this->validator($repository))->IsManagerValidForCreate(5, $this->manager('Alice'));
     $this->assertSame(["Manager name 'Alice' already exists - please choose another name."], $response->errors);
+  }
+
+  public function testAFailedManagerCountIsLoggedAndAnsweredWithAFixedMessage(): void
+  {
+    $repository = $this->createStub(ManagerRepository::class);
+    $repository->method('GetNumberOfCurrentManagers')->willThrowException(DatabaseFailure::exception());
+    $repository->method('NameIsUnique')->willReturn(true);
+    $logger = $this->createMock(LoggerInterface::class);
+    $logger->expects($this->once())->method('error')->with($this->stringContains(DatabaseFailure::MESSAGE));
+
+    $response = $this->validator($repository, $logger)->IsManagerValidForCreate(5, $this->manager('Alice'));
+
+    $this->assertSame(['Unable to check the number of managers.'], $response->errors);
   }
 
   public function testCreateRejectsTheTwentyFirstManager(): void
@@ -56,7 +76,7 @@ class ManagerValidatorTest extends TestCase
     $repository->method('GetNumberOfCurrentManagers')->willReturn(20);
     $repository->method('NameIsUnique')->willReturn(true);
 
-    $response = (new ManagerValidator($repository))->IsManagerValidForCreate(5, $this->manager('Alice'));
+    $response = ($this->validator($repository))->IsManagerValidForCreate(5, $this->manager('Alice'));
 
     $this->assertSame(['Unable to add more managers - 20 is the maximum number of managers allowed.'], $response->errors);
   }
@@ -90,7 +110,7 @@ class ManagerValidatorTest extends TestCase
     $repository->method('GetNumberOfCurrentManagers')->willReturn(2);
     $repository->method('ManagerExists')->willReturn(false);
 
-    $unknown = (new ManagerValidator($repository))->AreManagerIdsValidForOrdering(5, [3, 4]);
+    $unknown = ($this->validator($repository))->AreManagerIdsValidForOrdering(5, [3, 4]);
     $this->assertFalse($unknown->success);
     $this->assertSame(['Manager #3 does not exist.', 'Manager #4 does not exist.'], $unknown->errors);
   }
@@ -117,7 +137,7 @@ class ManagerValidatorTest extends TestCase
     $repository->method('GetNumberOfCurrentManagers')->willReturn(2);
     $repository->expects($this->never())->method('ManagerExists');
 
-    $response = (new ManagerValidator($repository))->AreManagerIdsValidForOrdering(5, [3]);
+    $response = ($this->validator($repository))->AreManagerIdsValidForOrdering(5, [3]);
 
     $this->assertSame(['Incorrect number of managers given. Draft #5 has 2 managers, but 1 were received.'], $response->errors);
     $this->assertFalse($response->success);

@@ -11,8 +11,11 @@ use HootDraft\Domain\Repositories\ManagerRepository;
 use HootDraft\Domain\Repositories\PickRepository;
 use HootDraft\Domain\Repositories\TradeRepository;
 use HootDraft\Domain\Validators\TradeValidator;
+use Psr\Log\LoggerInterface;
 
 class TradeService {
+  use ReportsFailures;
+
   public function __construct(
     private PickRepository $picks,
     private TradeRepository $trades,
@@ -21,6 +24,7 @@ class TradeService {
     private TradeValidator $validator,
     private TransactionService $transactions,
     private ClientTimeFormatter $timeFormatter,
+    private LoggerInterface $logger,
   ) {
   }
 
@@ -35,20 +39,12 @@ class TradeService {
   }
 
   public function GetManagerAssets(Draft $draft, $manager_id) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to load the picks of the manager.', function (HootDraftResponse $response) use ($draft, $manager_id) {
       $assets = $this->picks->LoadManagerPicks($manager_id, $draft->draft_id, $draft, false);
 
-      $response->success = true;
       $response->manager_id = $manager_id;
       $response->assets = $assets;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors = array($e->getMessage());
-    }
-
-    return $response;
+    });
   }
 
   /**
@@ -66,7 +62,7 @@ class TradeService {
 
     try {
       if (!is_array($assetIds)) {
-        throw new \Exception("Invalid trade data.");
+        throw new UserFacingException("Invalid trade data.");
       }
 
       $trade->manager1 = $this->managers->Load($manager1_id);
@@ -76,9 +72,7 @@ class TradeService {
         $trade->trade_assets[] = $this->_BuildAsset($trade, $assetId);
       }
     } catch (\Exception $e) {
-      $message = $e->getMessage();
-
-      return TradeBuildResult::Refused(array("Unable to build trade: $message"));
+      return TradeBuildResult::Refused(array($this->clientMessage($e, 'Unable to build trade.', true)));
     }
 
     $validity = $this->validator->IsTradeValid($draft, $trade);
@@ -91,12 +85,10 @@ class TradeService {
   }
 
   public function EnterTrade(Draft $draft, Trade $trade) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to enter the trade.', function (HootDraftResponse $response) use ($draft, $trade) {
       // Swapping the picks, saving the trade and bumping the counter happen together or not at all
       // No retry: IncrementDraftCounter raises the counter on the caller's $draft, so a second run would raise it twice
-      $trade = $this->transactions->RunWithoutRetry(function () use ($draft, $trade) {
+      $response->trade = $this->transactions->RunWithoutRetry(function () use ($draft, $trade) {
         //Exchange the picks in the database
         $trade = $this->_ExchangeAssets($draft, $trade);
         //Save the trade itself
@@ -108,15 +100,7 @@ class TradeService {
 
         return $trade;
       });
-
-      $response->success = true;
-      $response->trade = $trade;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors = array($e->getMessage());
-    }
-
-    return $response;
+    });
   }
 
   /**
@@ -135,7 +119,7 @@ class TradeService {
     [$from, $to] = match (true) {
       $asset->player->manager_id == $trade->manager1_id => [$side1, $side2],
       $asset->player->manager_id == $trade->manager2_id => [$side2, $side1],
-      default => throw new \Exception("Invalid trade data."),
+      default => throw new UserFacingException("Invalid trade data."),
     };
 
     [$asset->oldmanager_id, $asset->oldmanager] = $from;
