@@ -7,12 +7,20 @@ use HootDraft\Domain\Models\RoundTimeCreateModel;
 use HootDraft\Domain\Repositories\PickRepository;
 use HootDraft\Domain\Repositories\RoundTimeRepository;
 use HootDraft\Domain\Services\RoundTimeService;
+use HootDraft\Domain\Services\TransactionService;
+use HootDraft\Tests\Support\DatabaseFailure;
 use HootDraft\Tests\Support\FakesPdoTransactions;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class RoundTimeServiceTest extends TestCase
 {
   use FakesPdoTransactions;
+
+  private function service(RoundTimeRepository $repository, TransactionService $transactions): RoundTimeService
+  {
+    return new RoundTimeService($repository, $this->createStub(PickRepository::class), $transactions, $this->createStub(LoggerInterface::class));
+  }
 
   private function draft(): Draft
   {
@@ -28,7 +36,7 @@ class RoundTimeServiceTest extends TestCase
     $repository->expects($this->once())->method('DeleteAll')->with(6);
     $repository->expects($this->once())->method('Save')->willReturn(array());
 
-    $service = new RoundTimeService($repository, $this->createStub(PickRepository::class), $this->transactions(1, 0));
+    $service = $this->service($repository, $this->transactions(1, 0));
 
     $this->assertTrue($service->SaveRoundTimes($this->draft(), new RoundTimeCreateModel())->success);
   }
@@ -36,13 +44,13 @@ class RoundTimeServiceTest extends TestCase
   public function testSaveRollsBackWhenAnInsertFails(): void
   {
     $repository = $this->createStub(RoundTimeRepository::class);
-    $repository->method('Save')->willThrowException(new \Exception('Unable to save round times for 6'));
+    $repository->method('Save')->willThrowException(DatabaseFailure::exception());
 
-    $service = new RoundTimeService($repository, $this->createStub(PickRepository::class), $this->transactions(0, 1));
+    $service = $this->service($repository, $this->transactions(0, 1));
     $response = $service->SaveRoundTimes($this->draft(), new RoundTimeCreateModel());
 
     $this->assertFalse($response->success);
-    $this->assertSame(['Unable to save round times for 6'], $response->errors);
+    $this->assertSame(['Unable to save the round times.'], $response->errors);
   }
 
   public function testAnErrorInASaveRollsBackAndIsRethrown(): void
@@ -50,7 +58,7 @@ class RoundTimeServiceTest extends TestCase
     $repository = $this->createStub(RoundTimeRepository::class);
     $repository->method('Save')->willThrowException(new \TypeError('Bad round time'));
 
-    $service = new RoundTimeService($repository, $this->createStub(PickRepository::class), $this->transactions(0, 1));
+    $service = $this->service($repository, $this->transactions(0, 1));
 
     $this->expectException(\TypeError::class);
 

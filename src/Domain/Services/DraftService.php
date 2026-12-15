@@ -15,6 +15,8 @@ use HootDraft\Domain\Repositories\TradeRepository;
 use Psr\Log\LoggerInterface;
 
 class DraftService {
+  use ReportsFailures;
+
   public function __construct(
     private DraftDataRepository $draftData,
     private DraftRepository $draftRepository,
@@ -38,67 +40,45 @@ class DraftService {
   }
 
   public function CreateNewDraft(Draft $draft, ?DepthChartPositionCreateModel $depthChartModel = null) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('The draft could not be created. Nothing was saved, please try again.', function (HootDraftResponse $response) use ($draft, $depthChartModel) {
       // The draft row and its depth chart positions are saved together or not at all
-      $draft = $this->transactions->Run(function () use ($draft, $depthChartModel) {
+      $response->draft = $this->transactions->Run(function () use ($draft, $depthChartModel) {
         $draft = $this->draftRepository->Create($draft);
 
-        if ($draft->UsesDepthCharts()) {
-          $this->depthChartPositions->Save($depthChartModel, $draft->draft_id);
-        }
+        $this->saveDepthChartPositions($draft, $depthChartModel);
 
         return $draft;
       });
-
-      $response->success = true;
-      $response->draft = $draft;
-    } catch (\Exception $e) {
-      // The raw message can hold SQL, so it goes to the log and the commissioner gets a plain one
-      $this->logger->error("Unable to create the draft: " . $e->getMessage(), ['exception' => $e]);
-      $response->success = false;
-      $response->errors = array("The draft could not be created. Nothing was saved, please try again.");
-    }
-
-    return $response;
+    });
   }
 
   public function UpdateDraft(Draft $draft, ?DepthChartPositionCreateModel $depthChartModel = null) {
-    $response = new HootDraftResponse();
-
-    try {
-      $draft = $this->transactions->Run(function () use ($draft, $depthChartModel) {
+    return $this->respondWith('Unable to update the draft.', function (HootDraftResponse $response) use ($draft, $depthChartModel) {
+      $response->draft = $this->transactions->Run(function () use ($draft, $depthChartModel) {
         $draft = $this->draftRepository->Update($draft);
 
         // Picks point at depth chart positions by id once the draft starts, so the positions are only rewritten while setting up
         if ($this->DraftSettingUp($draft)) {
           $this->depthChartPositions->DeleteAllDepthChartPositions($draft->draft_id);
 
-          if ($draft->UsesDepthCharts()) {
-            $this->depthChartPositions->Save($depthChartModel, $draft->draft_id);
-          }
+          $this->saveDepthChartPositions($draft, $depthChartModel);
         }
 
         return $draft;
       });
+    });
+  }
 
-      $response->success = true;
-      $response->draft = $draft;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors = array($e->getMessage());
+  private function saveDepthChartPositions(Draft $draft, ?DepthChartPositionCreateModel $depthChartModel): void {
+    if ($draft->UsesDepthCharts()) {
+      $this->depthChartPositions->Save($depthChartModel ?? throw new \LogicException('A Draft that uses Depth Charts needs its positions.'), $draft->draft_id);
     }
-
-    return $response;
   }
 
   public function UpdateDraftStatus(Draft $draft, $old_status) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to update the draft status.', function (HootDraftResponse $response) use ($draft, $old_status) {
       // Moving to in progress rewrites the draft's trades and picks, so it happens together or not at all
-      $draft = $this->transactions->Run(function () use ($draft, $old_status) {
+      $response->draft = $this->transactions->Run(function () use ($draft, $old_status) {
         $draft = $this->draftRepository->UpdateStatus($draft);
 
         //If we know we're moving from undrafted to in progress, perform the necessary setup steps:
@@ -117,15 +97,7 @@ class DraftService {
 
         return $draft;
       });
-
-      $response->success = true;
-      $response->draft = $draft;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors = array($e->getMessage());
-    }
-
-    return $response;
+    });
   }
 
   /**
@@ -133,9 +105,7 @@ class DraftService {
    * caller then owns the commit, the rollback and the cache flush.
    */
   public function DeleteDraft(Draft $draft) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to delete the draft.', function () use ($draft) {
       $this->transactions->Run(function () use ($draft) {
         $this->trades->DeleteAllTrades($draft->draft_id);
         $this->picks->DeleteAllPicks($draft->draft_id);
@@ -145,29 +115,13 @@ class DraftService {
         $this->stats->DeleteStats($draft->draft_id);
         $this->draftRepository->DeleteDraft($draft->draft_id);
       });
-
-      $response->success = true;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors = array($e->getMessage());
-    }
-
-    return $response;
+    });
   }
 
   public function GetDraftStats($draft_id) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to load the Draft Stats.', function (HootDraftResponse $response) use ($draft_id) {
       $response->draft_statistics = $this->stats->LoadDraftStats($draft_id);
-      $response->success = true;
-    } catch (\Exception $e) {
-      $message = $e->getMessage();
-      $response->success = false;
-      $response->errors[] = $message;
-    }
-
-    return $response;
+    });
   }
 
   public function GetDraftStatusDisplay(Draft $draft) {

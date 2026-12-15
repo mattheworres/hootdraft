@@ -83,7 +83,7 @@ Each phase has an issue file with the same number in `.scratch/angular-rewrite/i
 8. **Admin screens.** Users, Pro Player upload, regenerate Draft Stats.
 9. **Cutover.** Delete `app/`, `app-new/`, gulp, Babel, webpack, and the old packages. Point nginx, the Docker box, and the Deployer tasks (`deploy/`) at the new build output. The E2E suite targets one client. Compare the full screenshot set once, then delete the screenshot report tool, which has no old client left to compare.
    Done when: the repository has no AngularJS code, and the full suite passes on the new client in four browsers.
-10. **Relaunch.** Content Security Policy and security headers in nginx. Dependency audit in CI (`composer audit`, `npm audit`). A deploy to a staging host (the PHP rewrite did not test the deploy on a real server). The manual check on real Safari. The check with the real reCAPTCHA keys. Then the production deploy.
+10. **Relaunch.** Content Security Policy and security headers in nginx. Dependency audit in CI (`composer audit`, `npm audit`). A deploy to a staging host (the PHP rewrite did not test the deploy on a real server). The manual check on real Safari. The check with the real reCAPTCHA keys. Accounts that still hold a legacy sha512 hash are marked Email Unverified (Section 5). Then the production deploy.
     Done when: the public instance is live.
 
 ## 4. Future work (not in scope)
@@ -101,5 +101,13 @@ Record each sidestep here during the work, as in `PHP8Rewrite.md`.
 - The screenshot report uses one desktop viewport. Phone widths are not compared.
 - The API keeps old terms (`draft_sport`, "player" for a Pick) until a later refactor. The client API layer hides them.
 - The API has no route that makes the first Admin. The E2E database reset gives the role with one SQL statement (Section 2.3, item 7).
-- The E2E stack sets `CACHE_SECONDS=1`, so that a timestamp written by the timestamp helper shows after the cached Draft row expires.
+- The E2E stack sets the `RATE_LIMIT_*` settings high, so that the rate limits do not stop the suite. It also sets `CACHE_SECONDS=1`, so that a timestamp written by the timestamp helper shows after the cached Draft row expires.
 - Ticket 02v changes the API: after a database deadlock, a transaction runs again, up to three attempts in all. Work that sends an email or changes the objects the caller passes in runs once.
+- Ticket 02x changes the API in these ways:
+  - A failed action answers with a fixed message, such as "Unable to update the manager.". The exception text goes to the log. Messages that validation builds on purpose stay as they were.
+  - A request over a rate limit gets a 429 with the usual `errors` shape and a `Retry-After` header. The limits cover login, `/register`, `/lostPassword`, `/emailVerification`, `/checkResetKey`, `/resetPassword`, `/commish/user/invite`, wrong Draft Passwords, and Depth Chart changes. The `RATE_LIMIT_*` settings in `.env` set them, and the E2E stack raises them.
+  - A missing Draft is a 404 with `{"error": "Unable to load draft"}`. It was a 500. This is an exception to the API freeze, which the maintainer approved.
+  - `sort_ascending=false` sorts descending. It sorted ascending, because PHP casts the string "false" to `true`. This is an exception to the API freeze, which the maintainer approved.
+  - Depth Chart writes stay open to anyone who can view the Draft, and a rate limit caps them.
+- The Draft Password stays in plain text in the database. The client must say so next to the field, so that nobody puts anything sensitive there. This is client work for the Angular rewrite.
+- Accounts that still hold a legacy sha512 hash keep their account. On the first login after the relaunch, they must verify their email again. Nothing in the code does this yet: the relaunch must mark those accounts as Email Unverified, so that the existing Email Unverified login flow sends the link.

@@ -16,6 +16,7 @@ use HootDraft\Domain\Services\ClientTimeFormatter;
 use HootDraft\Domain\Services\TradeService;
 use HootDraft\Domain\Services\TransactionService;
 use HootDraft\Domain\Validators\TradeValidator;
+use HootDraft\Tests\Support\DatabaseFailure;
 use HootDraft\Tests\Support\FakesPdoTransactions;
 use PHPUnit\Framework\TestCase;
 
@@ -65,6 +66,7 @@ class TradeServiceTest extends TestCase
       new TradeValidator(),
       $transactions ?? $this->createStub(TransactionService::class),
       new ClientTimeFormatter(),
+      $this->createStub(\Psr\Log\LoggerInterface::class),
     );
   }
 
@@ -160,7 +162,7 @@ class TradeServiceTest extends TestCase
     $built = $this->service(managers: $managers)->BuildTrade($this->draft(), '7', '8', ['3']);
 
     $this->assertNull($built->trade);
-    $this->assertSame(['Unable to build trade: Unable to load manager #8.'], $built->errors);
+    $this->assertSame(['Unable to build trade.'], $built->errors);
   }
 
   public function testBuildTradeReturnsTheValidationErrors(): void
@@ -194,14 +196,14 @@ class TradeServiceTest extends TestCase
   {
     $picks = $this->createStub(PickRepository::class);
     $trades = $this->createStub(TradeRepository::class);
-    $trades->method('SaveTrade')->willThrowException(new \Exception('Unable to save trade.'));
+    $trades->method('SaveTrade')->willThrowException(DatabaseFailure::exception());
     $drafts = $this->createMock(DraftRepository::class);
     $drafts->expects($this->never())->method('IncrementDraftCounter');
 
     $response = $this->service($picks, $trades, $drafts, transactions: $this->transactions(0, 1))->EnterTrade($this->draft(), $this->trade());
 
     $this->assertFalse($response->success);
-    $this->assertSame(['Unable to save trade.'], $response->errors);
+    $this->assertSame(['Unable to enter the trade.'], $response->errors);
     $this->assertSame(400, $response->responseType());
   }
 

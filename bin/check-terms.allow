@@ -5,9 +5,11 @@
 # reCAPTCHA verification and password hash verification are different things.
 verification-without-email | src/Domain/Services/RecaptchaVerifier.php | *
 verification-without-email | src/Controller/AuthenticationController.php | RecaptchaVerifier
+verification-without-email | src/CacheWarmer/RecaptchaSecretCheck.php | RecaptchaVerifier
 verification-without-email | src/Controller/AuthenticationController.php | recaptcha->Verify(
 verification-without-email | src/Domain/Validators/LoginUserValidator.php | ->verify(
 verification-without-email | tests/Unit/Security/LegacyHashMigrationTest.php | *
+verification-without-email | tests/Unit/Domain/RecaptchaVerifierTest.php | *
 verification-without-email | config/packages/security.yaml | Verify-only
 # A Draft's commissioner is checked, not an account's email.
 verification-without-email | src/Domain/Repositories/DraftRepository.php | has been verified as owner

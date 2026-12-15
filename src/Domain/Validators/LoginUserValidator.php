@@ -313,7 +313,9 @@ class LoginUserValidator {
 
   /** True when the plain password matches the one stored for this user, whichever hash it is still on. */
   private function passwordMatches(LoginUser $user, string $plainPassword): bool {
+    // The interface takes two arguments, but this is the MigratingPasswordHasher, which takes the salt of a legacy hash too
     return $this->hasherFactory->getPasswordHasher(User::class)
+      // @phpstan-ignore arguments.count
       ->verify((string) $user->password, $plainPassword, $user->salt === '' ? null : $user->salt);
   }
 

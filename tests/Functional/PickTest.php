@@ -147,6 +147,9 @@ class PickTest extends CommishDraftTestCase
     $reversed = $this->json($this->call('GET', "/draft/$draft/round/2/picks/all"));
     $this->assertSame([4, 3], array_map('intval', array_column($reversed, 'player_pick')));
 
+    $explicitlyDescending = $this->json($this->call('GET', "/draft/$draft/round/2/picks/all?sort_ascending=false"));
+    $this->assertSame([4, 3], array_map('intval', array_column($explicitlyDescending, 'player_pick')));
+
     $this->assertSame([], $this->json($this->call('GET', "/draft/$draft/round/2/picks/selected?sort_ascending=1")));
     $this->assertSame([1, 2], array_map('intval', array_column($this->json($this->call('GET', "/draft/$draft/round/1/picks/selected?sort_ascending=1")), 'player_pick')));
   }

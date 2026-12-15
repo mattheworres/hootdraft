@@ -6,19 +6,19 @@ class PickSearchModel {
   /** @var string */
   public $draft_id;
 
-  /** @var string */
+  /** @var string|null */
   public $keywords;
 
-  /** @var string Three-char abbreviation */
+  /** @var string|null Three-char abbreviation */
   public $team;
 
-  /** @var string Three-char abbreviation */
+  /** @var string|null Three-char abbreviation */
   public $position;
 
   /** @var string Sorting by player pick, ASC or DESC */
   public $sort;
 
-  /** @var array */
+  /** @var array|null */
   public $player_results;
 
   public function __construct($draft_id, $keywords, $team, $position, $sort) {

@@ -53,7 +53,7 @@ class TransactionServiceTest extends TestCase
     $this->expectException(\TypeError::class);
 
     try {
-      $service->Run(fn () => strlen(array()));
+      $service->Run(fn () => throw new \TypeError('A PHP error'));
     } finally {
       $this->assertFalse($pdo->inTransaction());
     }

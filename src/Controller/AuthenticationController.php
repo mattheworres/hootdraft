@@ -7,8 +7,8 @@ use HootDraft\Domain\Models\HootDraftResponse;
 use HootDraft\Domain\Repositories\LoginUserRepository;
 use HootDraft\Domain\Services\LoginUserService;
 use HootDraft\Domain\Services\RecaptchaVerifier;
-use HootDraft\Domain\Services\SaltService;
 use HootDraft\Domain\Validators\LoginUserValidator;
+use HootDraft\Http\RateLimit;
 use HootDraft\Security\AuthResponse;
 use HootDraft\Security\CurrentUser;
 use HootDraft\Security\UserProvider;
@@ -31,7 +31,6 @@ class AuthenticationController
     private LoginUserService $service,
     private LoginUserRepository $repository,
     private RecaptchaVerifier $recaptcha,
-    private SaltService $saltService,
     private Security $security,
     private UserProvider $userProvider,
     private CurrentUser $currentUser,
@@ -69,7 +68,7 @@ class AuthenticationController
     return new JsonResponse($response);
   }
 
-  #[Route('/register', name: 'register', methods: ['POST'])]
+  #[Route('/register', name: 'register', methods: ['POST'], defaults: ['_rate_limit' => RateLimit::Account->value])]
   public function register(Request $request): JsonResponse
   {
     $payload = $request->getPayload();
@@ -102,7 +101,7 @@ class AuthenticationController
   }
 
   /** The emailed Email Verification Key link lands here. */
-  #[Route('/emailVerification', name: 'email_verification', methods: ['POST'])]
+  #[Route('/emailVerification', name: 'email_verification', methods: ['POST'], defaults: ['_rate_limit' => RateLimit::Account->value])]
   public function followEmailVerificationLink(Request $request): JsonResponse
   {
     $payload = $request->getPayload();
@@ -131,7 +130,7 @@ class AuthenticationController
     return new JsonResponse($response, $response->responseType());
   }
 
-  #[Route('/lostPassword', name: 'lost_password', methods: ['POST'])]
+  #[Route('/lostPassword', name: 'lost_password', methods: ['POST'], defaults: ['_rate_limit' => RateLimit::Account->value])]
   public function lostPassword(Request $request): JsonResponse
   {
     $payload = $request->getPayload();
@@ -153,7 +152,7 @@ class AuthenticationController
     return new JsonResponse($response, $response->responseType());
   }
 
-  #[Route('/checkResetKey', name: 'reset_key_check', methods: ['GET'])]
+  #[Route('/checkResetKey', name: 'reset_key_check', methods: ['GET'], defaults: ['_rate_limit' => RateLimit::Account->value])]
   public function checkResetKey(Request $request): JsonResponse
   {
     $validity = $this->validator->IsResetKeyValid(
@@ -164,7 +163,7 @@ class AuthenticationController
     return new JsonResponse($validity, $validity->responseType());
   }
 
-  #[Route('/resetPassword', name: 'reset_password', methods: ['POST'])]
+  #[Route('/resetPassword', name: 'reset_password', methods: ['POST'], defaults: ['_rate_limit' => RateLimit::Account->value])]
   public function resetPassword(Request $request): JsonResponse
   {
     $payload = $request->getPayload();

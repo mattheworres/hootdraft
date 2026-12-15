@@ -12,6 +12,8 @@ use HootDraft\Domain\Repositories\PickSearchRepository;
 use Psr\Log\LoggerInterface;
 
 class PickService {
+  use ReportsFailures;
+
   public function __construct(
     private PickRepository $pickRepository,
     private DraftRepository $draftRepository,
@@ -26,24 +28,13 @@ class PickService {
   }
 
   public function GetAll(Draft $draft) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to load picks.', function (HootDraftResponse $response) use ($draft) {
       $response->allPicks = $this->pickRepository->LoadAll($draft);
-      $response->success = true;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $message = $e->getMessage();
-      $response->errors[] = "Unable to load picks: $message";
-    }
-
-    return $response;
+    }, true);
   }
 
   public function GetCurrentPick(Draft $draft, $include_data = true) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to load current pick.', function (HootDraftResponse $response) use ($draft, $include_data) {
       $response->pick = $this->pickRepository->GetCurrentPick($draft);
 
       if ($include_data) {
@@ -53,17 +44,7 @@ class PickService {
         $response->last_5_picks = $this->pickRepository->LoadLastPicks($draft->draft_id, 5);
         $response->next_5_picks = $this->pickRepository->LoadNextPicks($draft->draft_id, $draft->draft_current_pick, 5);
       }
-
-      $response->success = true;
-    } catch (\Exception $e) {
-      //Rather than unset all of the 1-5 properties from the try above, just grab a new Response object:
-      $response = new HootDraftResponse(false, array());
-
-      $message = $e->getMessage();
-      $response->errors[] = "Unable to load current pick: $message";
-    }
-
-    return $response;
+    }, true);
   }
 
   public function AddPick(Draft $draft, Pick $pick) {
@@ -75,7 +56,7 @@ class PickService {
       [$draft, $pick, $next_pick] = $this->transactions->RunWithoutRetry(function () use ($draft, $pick) {
         // Re-check against the DB under a row lock, so a double-submit can't make the same pick twice
         if ($this->draftRepository->LockCurrentPick($draft) != $pick->player_pick) {
-          throw new \Exception("Pick #$pick->player_pick is no longer the current pick.");
+          throw new UserFacingException("Pick #$pick->player_pick is no longer the current pick.");
         }
 
         //Set pick time and duration
@@ -94,13 +75,7 @@ class PickService {
         return [$draft, $pick, $next_pick];
       });
     } catch (\Exception $e) {
-      $response = new HootDraftResponse(false, array());
-
-      $errorMessage = $e->getMessage();
-
-      $response->errors[] = "Unable to add pick: $errorMessage";
-
-      return $response;
+      return $this->failedResponse($e, 'Unable to add pick.', true);
     }
 
     // From here the pick is committed: nothing below may report it as failed
@@ -134,67 +109,32 @@ class PickService {
   }
 
   public function UpdatePick(Draft $draft, Pick $pick) {
-    $response = new HootDraftResponse(true, array());
-
-    try {
+    return $this->respondWith('Unable to add pick.', function (HootDraftResponse $response) use ($draft, $pick) {
       //Increment the draft counter
       $draft->draft_counter = $this->draftRepository->IncrementDraftCounter($draft);
       //Set the value on the pick
       $pick->player_counter = $draft->draft_counter;
       //Save the pick
-      $pick = $this->pickRepository->AddPick($pick);
-
-      $response->pick = $pick;
-      $response->success = true;
-    } catch (\Exception $e) {
-      $response = new HootDraftResponse(false, array());
-
-      $errorMessage = $e->getMessage();
-
-      $response->errors[] = "Unable to add pick: $errorMessage";
-    }
-
-    return $response;
+      $response->pick = $this->pickRepository->AddPick($pick);
+    }, true);
   }
 
-  public function UpdatePickDepthChart(Draft $draft, Pick $pick) {
-    $response = new HootDraftResponse(true, array());
-
-    try {
+  public function UpdatePickDepthChart(Pick $pick) {
+    return $this->respondWith('Unable to update pick depth chart.', function (HootDraftResponse $response) use ($pick) {
       //Purposefully NOT updating the draft counter. This is tied to a public-ish action.
-      $pick = $this->pickRepository->UpdatePickDepthChart($pick);
-
-      $response->pick = $pick;
-      $response->success = true;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $errorMessage = $e->getMessage();
-      $response->errors[] = "Unable to update pick depth chart: $errorMessage";
-    }
-
-    return $response;
+      $response->pick = $this->pickRepository->UpdatePickDepthChart($pick);
+    }, true);
   }
 
   public function AlreadyDrafted($draft_id, $first_name, $last_name) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to check for already drafted.', function (HootDraftResponse $response) use ($draft_id, $first_name, $last_name) {
       $response->matches = $this->pickSearch->SearchAlreadyDrafted($draft_id, $first_name, $last_name);
       $response->possibleMatchExists = count($response->matches) > 0;
-      $response->success = true;
-    } catch (\Exception $e) {
-      $response = new HootDraftResponse(false, array());
-      $errorMessage = $e->getMessage();
-      $response->errors[] = "Unable to check for already drafted: $errorMessage";
-    }
-
-    return $response;
+    }, true);
   }
 
   public function LoadUpdatedData($draft_id, $pick_counter) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to get updated picks.', function (HootDraftResponse $response) use ($draft_id, $pick_counter) {
       $draft = $this->draftRepository->Load($draft_id);
 
       if ($pick_counter < $draft->draft_counter) {
@@ -213,14 +153,7 @@ class PickService {
       }
 
       $response->draft_counter = $draft->draft_counter;
-      $response->success = true;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $errorMessage = $e->getMessage();
-      $response->errors[] = "Unable to get updated picks: $errorMessage";
-    }
-
-    return $response;
+    }, true);
   }
 
   private function _CalculatePickTimeAndDuration(Draft $draft, Pick $pick) {

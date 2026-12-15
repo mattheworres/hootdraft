@@ -2,6 +2,7 @@
 
 namespace HootDraft\Tests\Unit\EventListener;
 
+use HootDraft\Domain\Repositories\DraftNotFoundException;
 use HootDraft\EventListener\ApiExceptionListener;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -26,6 +27,14 @@ class ApiExceptionListenerTest extends TestCase
 
     $this->assertSame(404, $response->getStatusCode());
     $this->assertSame(['error' => 'Gone'], json_decode($response->getContent(), true));
+  }
+
+  public function testAMissingDraftIsA404EvenOutsideDebug(): void
+  {
+    $response = $this->handle(new DraftNotFoundException('Unable to load draft'), false)->getResponse();
+
+    $this->assertSame(404, $response->getStatusCode());
+    $this->assertSame(['error' => 'Unable to load draft'], json_decode($response->getContent(), true));
   }
 
   public function testUnexpectedErrorsHideTheirMessageOutsideDebug(): void

@@ -5,7 +5,8 @@ parameters:
   hootdraft.draft_password_header: '%env(DRAFT_PASSWORD_HEADER)%'
   hootdraft.recaptcha_secret: '%env(RECAPTCHA_SECRET)%'
   hootdraft.cache_seconds: '%env(int:CACHE_SECONDS)%'
-  hootdraft.cache_path: '%env(CACHE_PATH)%'
+  hootdraft.default_cache_path: '%kernel.project_dir%/var/cache/drafts'
+  hootdraft.cache_path: '%env(default:hootdraft.default_cache_path:CACHE_PATH)%'
   hootdraft.set_csv_timeout: '%env(bool:SET_CSV_TIMEOUT)%'
   hootdraft.mail.development: '%env(bool:MAIL_DEVELOPMENT)%'
   hootdraft.mail.server: '%env(MAIL_SERVER)%'
@@ -45,6 +46,14 @@ services:
     class: PDO
     public: true
     factory: ['@Doctrine\DBAL\Connection', 'getNativeConnection']
+
+  # The firewall's login_throttling uses this (see security.yaml)
+  login_rate_limiter:
+    class: Symfony\Component\Security\Http\RateLimiter\DefaultLoginRateLimiter
+    arguments:
+      $globalFactory: '@limiter.login_ip'
+      $localFactory: '@limiter.login'
+      $secret: '%kernel.secret%'
 
   # Route guards (the old Silex ->before() closures). Tagged services are looked up by alias
   # from a route's `_checks` default. See HootDraft\EventListener\RouteCheckListener.

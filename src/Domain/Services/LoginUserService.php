@@ -16,6 +16,8 @@ use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 // Token minting is gone: the session cookie replaced the JWT.
 class LoginUserService {
+  use ReportsFailures;
+
   public function __construct(
     private LoginUserRepository $repository,
     private TransactionService $transactions,
@@ -31,26 +33,15 @@ class LoginUserService {
   }
 
   public function GetAll() {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to load the users.', function (HootDraftResponse $response) {
       $response->users = $this->repository->LoadAll();
       $response->roles = $this->repository->GetRoles();
-      $response->success = true;
-    } catch (\Exception $e) {
-      $message = $e->getMessage();
-      $response->success = false;
-      $response->errors[] = $message;
-    }
-
-    return $response;
+    });
   }
 
   /** Deletes the user and every draft they own as one unit: any failure leaves the user and all their drafts intact. */
   public function DeleteUser(LoginUser $user) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to delete the user.', function () use ($user) {
       $this->transactions->Run(function () use ($user) {
         //Find all drafts this user owns. Each Draft delete joins this transaction.
         $drafts = $this->drafts->GetAllDraftsByCommish($user->id);
@@ -64,42 +55,19 @@ class LoginUserService {
         }
         $this->repository->Delete($user);
       });
-
-      $response->success = true;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors[] = $e->getMessage();
-    }
-
-    return $response;
+    });
   }
 
   public function SearchCommissioners($searchTerm) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to search for commissioners.', function (HootDraftResponse $response) use ($searchTerm) {
       $response->commissioners = $this->repository->SearchCommissioners($searchTerm);
-      $response->success = true;
-    } catch (\Exception $ex) {
-      $response->success = false;
-      $response->errors[] = $ex->getMessage();
-    }
-
-    return $response;
+    });
   }
 
   public function GetCommissioner($commish_id) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to load the commissioner.', function (HootDraftResponse $response) use ($commish_id) {
       $response->commissioner = $this->repository->LoadPublicById($commish_id);
-      $response->success = true;
-    } catch (\Exception $ex) {
-      $response->success = false;
-      $response->errors[] = $ex->getMessage();
-    }
-
-    return $response;
+    });
   }
 
   public function CreateEmailUnverifiedNewUser(LoginUser $user) {
@@ -111,24 +79,13 @@ class LoginUserService {
     $user->password = $this->hash($user->password);
     $user->roles = array(LoginUser::ROLE_COMMISH);
 
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith("Unable to create new user or send the email to verify your address.", function () use ($user) {
       // The account only sticks if the email goes out: otherwise the name and email would be taken by somebody
       // who never got a link and can't register again.
       $this->transactions->RunWithoutRetry(function () use ($user) {
         $this->sendEmailVerificationEmail($this->repository->Create($user));
       });
-
-      $response->success = true;
-    } catch (\Exception $e) {
-      $this->logger->error('Unable to create new user or send the Email Verification Key link: ' . $e->getMessage(), ['exception' => $e]);
-
-      $response->success = false;
-      $response->errors = array("Unable to create new user or send the email to verify your address.");
-    }
-
-    return $response;
+    });
   }
 
   /** The user followed the emailed link. Their address is Email Verified now; `enabled` is the Admin's and stays as it is. */
@@ -182,7 +139,7 @@ class LoginUserService {
 
     $this->issueResetKey($user);
 
-    try {
+    return $this->respondWith("Unable to send the password reset email.", function () use ($user) {
       $this->transactions->RunWithoutRetry(function () use ($user) {
         $saved = $this->repository->Update($user);
 
@@ -201,16 +158,7 @@ class LoginUserService {
 
         $this->emailService->SendMail($message);
       });
-
-      $response->success = true;
-    } catch (\Exception $e) {
-      $this->logger->error('Unable to send password reset email: ' . $e->getMessage(), ['exception' => $e]);
-
-      $response->success = false;
-      $response->errors = array("Unable to send the password reset email.");
-    }
-
-    return $response;
+    });
   }
 
   public function ResetPassword(LoginUser $user) {
@@ -218,20 +166,7 @@ class LoginUserService {
     $user->salt = '';
     $user->password = $this->hash($user->password);
 
-    $response = new HootDraftResponse();
-
-    try {
-      $this->repository->Update($user);
-
-      $response->success = true;
-    } catch (\Exception $e) {
-      $this->logger->error('Unable to reset password: ' . $e->getMessage(), ['exception' => $e]);
-
-      $response->success = false;
-      $response->errors = array("Unable to reset the password.");
-    }
-
-    return $response;
+    return $this->respondWith("Unable to reset the password.", fn () => $this->repository->Update($user));
   }
 
   /**
@@ -261,9 +196,7 @@ class LoginUserService {
       $user->password = $this->hash($newPassword);
     }
 
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith("Unable to update the profile.", function (HootDraftResponse $response) use ($user, $sendEmail, $invalidateLogin) {
       $this->transactions->RunWithoutRetry(function () use ($user, $sendEmail) {
         $saved = $this->repository->Update($user);
 
@@ -272,17 +205,9 @@ class LoginUserService {
         }
       });
 
-      $response->success = true;
       $response->invalidateLogin = $invalidateLogin;
       $response->sendEmail = $sendEmail;
-    } catch (\Exception $e) {
-      $this->logger->error('Unable to update user profile: ' . $e->getMessage(), ['exception' => $e]);
-
-      $response->success = false;
-      $response->errors = array("Unable to update the profile.");
-    }
-
-    return $response;
+    });
   }
 
   private function issueEmailVerificationKey(LoginUser $user) {

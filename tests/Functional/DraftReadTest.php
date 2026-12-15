@@ -3,6 +3,7 @@
 namespace HootDraft\Tests\Functional;
 
 use HootDraft\Domain\Entities\LoginUser;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -76,12 +77,24 @@ class DraftReadTest extends CommishDraftTestCase
     $this->assertSame('QB', $full['depthChartPositions'][0]['position']);
   }
 
-  public function testMissingDraftIsAServerErrorLikeTheOldApp(): void
+  #[DataProvider('missingDraftIds')]
+  public function testMissingDraftIsNotFound(string $id): void
   {
-    $response = $this->call('GET', '/draft/999999999');
+    $response = $this->call('GET', "/draft/$id");
 
-    $this->assertSame(500, $response->getStatusCode());
-    $this->assertArrayHasKey('error', $this->json($response));
+    $this->assertSame(404, $response->getStatusCode());
+    $this->assertSame(['error' => 'Unable to load draft'], $this->json($response));
+  }
+
+  public static function missingDraftIds(): array
+  {
+    return ['no such Draft' => ['999999999'], 'ID 0' => ['0']];
+  }
+
+  public function testAMissingDraftIsNotFoundOnEveryDraftRoute(): void
+  {
+    $this->assertSame(404, $this->call('GET', '/draft/999999999/managers')->getStatusCode());
+    $this->assertSame(404, $this->call('GET', '/draft/999999999/picks')->getStatusCode());
   }
 
   public function testOwnerSeesPrivateDraftWithoutThePassword(): void

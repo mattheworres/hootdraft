@@ -465,8 +465,12 @@ class DraftRepository {
 
     $draft_stmt->bindParam(1, $id, \PDO::PARAM_INT);
 
-    if (!$draft_stmt->execute() || !$draft_stmt->fetch()) {
+    if (!$draft_stmt->execute()) {
       throw new \Exception("Unable to load draft");
+    }
+
+    if (!$draft_stmt->fetch()) {
+      throw new DraftNotFoundException("Unable to load draft");
     }
 
     $draft->using_depth_charts = $draft->using_depth_charts == 1;

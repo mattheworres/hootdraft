@@ -26,8 +26,8 @@ class DraftController
     $draft_id = (int) $id;
     $getDraftData = $request->query->get('get_draft_data') == 'true';
 
-    if (empty($draft_id) || $draft_id == 0) {
-      throw new NotFoundHttpException("Unable to load draft.");
+    if (empty($draft_id)) {
+      throw new NotFoundHttpException("Unable to load draft");
     }
 
     //Need to put it in headers so the client can easily add it to all requests (similar to the old token)

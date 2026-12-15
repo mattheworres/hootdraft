@@ -75,7 +75,7 @@ class TradeRepository {
       $asset->newmanager = $asset->newmanager_id == $manager1->manager_id ? $manager1 : $manager2;
       $asset->oldmanager = $asset->oldmanager_id == $manager1->manager_id ? $manager1 : $manager2;
 
-      if ($asset->player == false || $asset->newmanager == false || $asset->oldmanager == false) {
+      if ($asset->player == false) {
         throw new \Exception('Invalid asset loaded.');
       }
 

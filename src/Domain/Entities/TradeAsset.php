@@ -1,7 +1,11 @@
 <?php
 namespace HootDraft\Domain\Entities;
 
-// Rows loaded from trade_assets also carry player_id as a dynamic property.
+/**
+ * Rows loaded from trade_assets also carry the `player_id` column, which is the ID of the Pick: $player holds the Pick itself.
+ *
+ * @property int $player_id
+ */
 #[\AllowDynamicProperties]
 class TradeAsset {
   public function __toString() {
@@ -29,6 +33,6 @@ class TradeAsset {
   /** @var Manager */
   public $newmanager;
 
-  /** @var bool */
+  /** @var bool|int */
   public $was_drafted;
 }

@@ -5,12 +5,16 @@ use HootDraft\Domain\Entities\Draft;
 use HootDraft\Domain\Entities\Manager;
 use HootDraft\Domain\Models\HootDraftResponse;
 use HootDraft\Domain\Repositories\ManagerRepository;
+use HootDraft\Domain\Services\ReportsFailures;
+use Psr\Log\LoggerInterface;
 
 class ManagerValidator {
+  use ReportsFailures;
+
   const MAX_MANAGERS = 20;
   const MAX_MANAGERS_MESSAGE = "Unable to add more managers - 20 is the maximum number of managers allowed.";
 
-  public function __construct(private ManagerRepository $managerRepository) {
+  public function __construct(private ManagerRepository $managerRepository, private LoggerInterface $logger) {
   }
 
   public function IsManagerValidForCreate($draft_id, Manager $manager) {
@@ -20,7 +24,7 @@ class ManagerValidator {
     try {
       $current_manager_count = $this->managerRepository->GetNumberOfCurrentManagers($draft_id);
     } catch (\Exception $e) {
-      $errors[] = $e->getMessage();
+      $errors[] = $this->clientMessage($e, "Unable to check the number of managers.");
       $valid = false;
       $current_manager_count = 0;
     }

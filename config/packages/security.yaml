@@ -31,6 +31,9 @@ security:
         password_path: _password
         success_handler: HootDraft\Security\LoginSuccessHandler
         failure_handler: HootDraft\Security\LoginFailureHandler
+      # Limits come from the environment (see .env), which login_throttling's own settings cannot read
+      login_throttling:
+        limiter: login_rate_limiter
       logout:
         path: logout
 
