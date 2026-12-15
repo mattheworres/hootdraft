@@ -4,6 +4,10 @@ framework:
   handle_all_throwables: true
   php_errors:
     log: true
+  # Behind a proxy that ends TLS, list the proxy's address (comma-separated; see .env). Left empty, X-Forwarded-*
+  # headers are ignored, which is right when nothing sits in front of the app.
+  trusted_proxies: '%env(TRUSTED_PROXIES)%'
+  trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
   # The session only holds the login. The cookie is invisible to JavaScript and not sent on cross-site
   # POSTs. `auto` marks it Secure whenever the request came in over HTTPS (behind a TLS-terminating proxy,
   # configure framework.trusted_proxies so Symfony can tell).
@@ -15,6 +19,37 @@ framework:
     cookie_lifetime: 86400 # a day, matching gc_maxlifetime
     gc_maxlifetime: 86400
     save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+
+  # Each limit is the number of requests one client (or one signed-in user) may make per window. The values come
+  # from the environment (see .env) so a stack under heavy load, such as the E2E suite, can raise them.
+  rate_limiter:
+    login:
+      policy: fixed_window
+      limit: '%env(int:RATE_LIMIT_LOGIN)%'
+      interval: '15 minutes'
+    login_ip:
+      policy: fixed_window
+      limit: '%env(int:RATE_LIMIT_LOGIN_IP)%'
+      interval: '15 minutes'
+    # Sign-up, email and password-reset routes. One counter per route and client address.
+    account:
+      policy: fixed_window
+      limit: '%env(int:RATE_LIMIT_ACCOUNT)%'
+      interval: '1 hour'
+    # One counter per signed-in Commissioner
+    invite:
+      policy: fixed_window
+      limit: '%env(int:RATE_LIMIT_INVITE)%'
+      interval: '1 hour'
+    # Wrong Draft Passwords, for each client address and Draft. A request without a Draft Password is not counted.
+    draft_password:
+      policy: fixed_window
+      limit: '%env(int:RATE_LIMIT_DRAFT_PASSWORD)%'
+      interval: '15 minutes'
+    depth_chart:
+      policy: fixed_window
+      limit: '%env(int:RATE_LIMIT_DEPTH_CHART)%'
+      interval: '1 minute'
 
 when@test:
   framework:

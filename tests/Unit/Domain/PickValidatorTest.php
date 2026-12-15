@@ -9,12 +9,13 @@ use HootDraft\Domain\Entities\DepthChartPosition;
 use HootDraft\Domain\Repositories\DepthChartPositionRepository;
 use HootDraft\Domain\Repositories\DraftDataRepository;
 use HootDraft\Domain\Validators\PickValidator;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class PickValidatorTest extends TestCase
 {
   private PickValidator $sut;
-  private DepthChartPositionRepository $depthChartPositions;
+  private DepthChartPositionRepository&Stub $depthChartPositions;
   private Draft $draft;
   private Pick $pick;
 

@@ -9,6 +9,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class ProPlayerService {
+  use ReportsFailures;
+
   public function __construct(
     private ProPlayerRepository $proPlayers,
     private TransactionService $transactions,
@@ -18,43 +20,25 @@ class ProPlayerService {
   }
 
   public function SearchPlayersManual($league, $first, $last, $team, $position) {
-    $response = new HootDraftResponse();
-
-    try {
-      $players = $this->proPlayers->SearchPlayersManual($league, $first, $last, $team, $position);
-
-      $response->success = true;
-      $response->players = $players;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors = array($e->getMessage());
-    }
-
-    return $response;
+    return $this->respondWith('Unable to search for players.', function (HootDraftResponse $response) use ($league, $first, $last, $team, $position) {
+      $response->players = $this->proPlayers->SearchPlayersManual($league, $first, $last, $team, $position);
+    });
   }
 
   public function SearchPlayers($league, $searchTerm) {
-    $response = new HootDraftResponse();
-
-    try {
+    return $this->respondWith('Unable to search for players.', function (HootDraftResponse $response) use ($league, $searchTerm) {
       $players = $this->proPlayers->SearchPlayers($league, $searchTerm);
 
       #If there's a space and no matches so far, create another searches where we manually split them firstname/lastname by sace automatically
-      $split_name_automatically = count($players) == 0 && strpos($searchTerm, " ") != false;
+      $split_name_automatically = count($players) == 0 && strpos($searchTerm, " ") > 0;
 
       if ($split_name_automatically) {
         $names = explode(" ", $searchTerm, 2);
         $players = $this->proPlayers->SearchPlayersByAssumedName($league, $names[0], $names[1]);
       }
 
-      $response->success = true;
       $response->players = $players;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors = array($e->getMessage());
-    }
-
-    return $response;
+    });
   }
 
   /**
@@ -146,7 +130,8 @@ class ProPlayerService {
     }
 
     try {
-      $this->transactions->Run(fn () => $this->proPlayers->SaveProPlayers($league, $pro_players));
+      // No retry: saving sets the ID on each player passed in, and a second run refuses a player that has an ID
+      $this->transactions->RunWithoutRetry(fn () => $this->proPlayers->SaveProPlayers($league, $pro_players));
 
       $response->success = true;
     } catch (\Exception $e) {

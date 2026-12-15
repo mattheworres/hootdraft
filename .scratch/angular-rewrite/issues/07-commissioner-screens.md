@@ -8,7 +8,7 @@
 
 **Note:** One pull request for each route group. Split this ticket by route group when the phase starts.
 
-- [ ] Create a Draft and edit a Draft, with the Depth Chart positions
+- [ ] Create a Draft and edit a Draft, with the Depth Chart positions. Next to the Draft Password field, say that it is stored in plain text, so that nobody puts anything sensitive there (decided in 02x, see `AngularRewrite.md` Section 5)
 - [ ] Managers: add, add many, reorder (drag and drop), edit, delete
 - [ ] Round Times
 - [ ] Add a Pick and edit a Pick, with the Pro Player search and the manual entry mode

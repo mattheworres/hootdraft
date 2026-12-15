@@ -22,3 +22,5 @@ filter:
         - deploy/*
         - db/*
         - docs/*
+        # MicroKernelTrait adds methods that Scrutinizer cannot see
+        - src/Kernel.php

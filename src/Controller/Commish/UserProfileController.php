@@ -8,6 +8,7 @@ use HootDraft\Domain\Models\UserProfile;
 use HootDraft\Domain\Services\LoginUserService;
 use HootDraft\Domain\Services\UsersInvitationService;
 use HootDraft\Domain\Validators\LoginUserValidator;
+use HootDraft\Http\RateLimit;
 use HootDraft\Security\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -63,7 +64,7 @@ class UserProfileController
     return new JsonResponse($response, $response->responseType());
   }
 
-  #[Route('/commish/user/invite', name: 'commish_user_invite', methods: ['POST'])]
+  #[Route('/commish/user/invite', name: 'commish_user_invite', methods: ['POST'], defaults: ['_rate_limit' => RateLimit::Invite->value])]
   public function inviteNewCommissioner(Request $request): JsonResponse
   {
     $payload = $request->getPayload();

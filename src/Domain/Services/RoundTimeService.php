@@ -6,33 +6,27 @@ use HootDraft\Domain\Models\HootDraftResponse;
 use HootDraft\Domain\Models\RoundTimeCreateModel;
 use HootDraft\Domain\Repositories\PickRepository;
 use HootDraft\Domain\Repositories\RoundTimeRepository;
+use Psr\Log\LoggerInterface;
 
 class RoundTimeService {
+  use ReportsFailures;
+
   public function __construct(
     private RoundTimeRepository $roundTimeRepository,
     private PickRepository $pickRepository,
     private TransactionService $transactions,
+    private LoggerInterface $logger,
   ) {
   }
 
   public function SaveRoundTimes(Draft $draft, RoundTimeCreateModel $model) {
-    $response = new HootDraftResponse();
-
-    try {
-      $roundTimes = $this->transactions->Run(function () use ($draft, $model) {
+    return $this->respondWith('Unable to save the round times.', function (HootDraftResponse $response) use ($draft, $model) {
+      $response->roundTimes = $this->transactions->Run(function () use ($draft, $model) {
         $this->roundTimeRepository->DeleteAll($draft->draft_id);
 
         return $this->roundTimeRepository->Save($model);
       });
-
-      $response->success = true;
-      $response->roundTimes = $roundTimes;
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors = array($e->getMessage());
-    }
-
-    return $response;
+    });
   }
 
   public function GetCurrentPickTimeRemaining(Draft $draft) {
@@ -43,10 +37,7 @@ class RoundTimeService {
       $current_round_picktime = $this->roundTimeRepository->LoadByRound($draft);
     } catch (\Exception $e) {
       // The old code carried on after this and answered success with an undefined round time
-      $response->success = false;
-      $response->errors = array($e->getMessage());
-
-      return $response;
+      return $this->failedResponse($e, 'Unable to get the time remaining for the current pick.');
     }
 
     $response->success = true;

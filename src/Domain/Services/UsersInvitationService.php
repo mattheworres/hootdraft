@@ -49,7 +49,7 @@ class UsersInvitationService {
 
     try {
       // The invitation only sticks if the email goes out, otherwise the name and email would be taken for nothing
-      $this->transactions->Run(function () use ($user, $message) {
+      $this->transactions->RunWithoutRetry(function () use ($user, $message) {
         $invitee = $this->repository->Create($user);
         $inviter = $this->currentUser->get();
 

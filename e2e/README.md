@@ -132,8 +132,6 @@ A user that a helper returns has `name`, `email`, `password`, and `api`. Use `us
 
 A Complete Draft gets a Pick for each Manager in each round, because a Draft becomes Complete only with its last Pick.
 
-The helpers send a request again if the API answers with a database deadlock. See "Known limits".
-
 ### Mailpit: `helpers/mailpit.ts`
 
 ```ts
@@ -342,16 +340,15 @@ After you add a screen, run it with the AngularJS client on both sides. If it do
 
 ## CI
 
-`.github/workflows/ci.yml` runs `composer check` in the developer box, then this suite. A push runs Chromium. A pull request runs Chromium, Firefox, WebKit, and Edge. A failed run keeps its report as an artifact.
+`.github/workflows/ci.yml` runs `composer check` in the developer box, then this suite. A push runs Chromium. A pull request runs Chromium, Firefox, WebKit, and Edge. Each browser runs in two shards (`--shard=1/2` and `--shard=2/2`), each in its own job. A failed shard keeps its report as an artifact.
 
-On a pull request, the Chromium job also makes the [screenshot report](#screenshot-report). It uploads the report as the `screenshot-report` zip file and links it from the run summary. A failed capture does not fail the job. Until Phase 4, CI puts the AngularJS client on both sides. Phase 4 removes `SCREENSHOT_NEW_URL` from `.github/workflows/ci.yml`.
+On a pull request, the first Chromium shard also makes the [screenshot report](#screenshot-report). It uploads the report as the `screenshot-report` zip file and links it from the run summary and from a pull request comment, which each push updates. A failed capture does not fail the job. Until Phase 4, CI puts the AngularJS client on both sides. Phase 4 removes `SCREENSHOT_NEW_URL` from `.github/workflows/ci.yml`.
 
-One job builds the AngularJS client, and each browser job downloads that build. `vendor/` is cached by the hash of `composer.lock`, and the yarn and npm downloads are cached by their lock files.
+One job builds the AngularJS client, and each shard downloads that build. `vendor/` is cached by the hash of `composer.lock`, and the yarn and npm downloads are cached by their lock files. The layers of the PHP image are cached by the hash of its Dockerfile. `composer check` writes that cache, and the shards read it. Each shard starts the E2E stack in the background while its browser installs.
 
-While a browser runs, its check "E2E progress (browser)" shows the tests done, the total, and the failures, for example "120/205 · 2 failed". `reporters/github-progress.ts` adds this check and updates it every 15 seconds. It needs the job permission `checks: write`. Without the `E2E_PROGRESS_CHECK` and `E2E_PROGRESS_SHA` variables, for example on a local run, it does nothing. A pull request from a fork gets a read-only token, so its runs show no progress check.
+While a shard runs, its check "E2E progress (browser, shard/2)" shows the tests done, the total of that shard, and the failures, for example "120/183 · 2 failed". `reporters/github-progress.ts` adds this check and updates it every 15 seconds. It needs the job permission `checks: write`. Without the `E2E_PROGRESS_CHECK` and `E2E_PROGRESS_SHA` variables, for example on a local run, it does nothing. A pull request from a fork gets a read-only token, so its runs show no progress check.
 
 ## Known limits
 
 - **The first Admin.** The API has no route that makes the first Admin. The global setup gives the role with one SQL statement, as part of the database reset.
-- **Deadlocks in the API.** When two requests move a Draft to In Progress at the same time, the API can refuse one with a database deadlock. Ticket 02v fixes the API. Until then, the setup helpers send the request again, and a test that moves a Draft to In Progress through the UI can still meet this error.
 - **The Docker clock.** After a laptop sleeps, the clock of the Docker VM can be behind. The timestamp helper is safe. Restart Docker if a run is slow or times out.

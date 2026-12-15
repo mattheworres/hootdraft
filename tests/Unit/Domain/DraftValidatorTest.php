@@ -18,8 +18,10 @@ use HootDraft\Domain\Services\DraftService;
 use HootDraft\Domain\Services\TransactionService;
 use HootDraft\Domain\Validators\DepthChartPositionValidator;
 use HootDraft\Domain\Validators\DraftValidator;
+use HootDraft\Domain\Validators\DraftViewAccess;
 use HootDraft\Security\CurrentUser;
 use HootDraft\Security\User;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,7 +30,7 @@ class DraftValidatorTest extends TestCase
 {
   private const HEADER = 'X-Test-Password';
 
-  private DraftRepository $repository;
+  private DraftRepository&Stub $repository;
   private CurrentUser $currentUser;
   private DraftValidator $sut;
 
@@ -72,7 +74,7 @@ class DraftValidatorTest extends TestCase
     return new User($id, "u$id@example.com", "User $id", 'x', null, $roles, true, true);
   }
 
-  private function viewable(Draft $draft, ?User $user, ?string $password = null): bool
+  private function access(Draft $draft, ?User $user, ?string $password = null): DraftViewAccess
   {
     // a stub keeps its first configuration, so each call gets fresh collaborators
     $repository = $this->createStub(DraftRepository::class);
@@ -86,24 +88,25 @@ class DraftValidatorTest extends TestCase
       $request->headers->set(self::HEADER, $password);
     }
 
-    return $sut->IsDraftViewableForUser(5, $request);
+    return $sut->DraftViewAccess(5, $request);
   }
 
   public function testPublicDraftIsViewableByAnonymous(): void
   {
-    $this->assertTrue($this->viewable($this->draft(), null));
+    $this->assertSame(DraftViewAccess::Open, $this->access($this->draft(), null));
+    $this->assertSame(DraftViewAccess::Open, $this->access($this->draft(), null, 'stale'));
   }
 
   public function testPrivateDraftNeedsThePasswordHeaderOrOwnership(): void
   {
     $private = $this->draft(['draft_password' => 'secret']);
 
-    $this->assertFalse($this->viewable($private, null));
-    $this->assertFalse($this->viewable($private, null, 'wrong'));
-    $this->assertTrue($this->viewable($private, null, 'secret'));
-    $this->assertTrue($this->viewable($private, $this->user(10)));
-    $this->assertFalse($this->viewable($private, $this->user(11)));
-    $this->assertTrue($this->viewable($private, $this->user(11, [LoginUser::ROLE_ADMIN])));
+    $this->assertSame(DraftViewAccess::NoPassword, $this->access($private, null));
+    $this->assertSame(DraftViewAccess::WrongPassword, $this->access($private, null, 'wrong'));
+    $this->assertSame(DraftViewAccess::RightPassword, $this->access($private, null, 'secret'));
+    $this->assertSame(DraftViewAccess::Open, $this->access($private, $this->user(10), 'wrong'));
+    $this->assertSame(DraftViewAccess::NoPassword, $this->access($private, $this->user(11)));
+    $this->assertSame(DraftViewAccess::Open, $this->access($private, $this->user(11, [LoginUser::ROLE_ADMIN])));
   }
 
   public function testEditableByOwnerOrAdminOnly(): void

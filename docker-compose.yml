@@ -14,6 +14,8 @@ services:
       - php
 
   php:
+    # A fixed name lets CI build the image with a layer cache and start the box without rebuilding it
+    image: hootdraft-php
     build:
       context: ./docker/php
       args:

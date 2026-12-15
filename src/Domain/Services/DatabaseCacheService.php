@@ -2,7 +2,7 @@
 namespace HootDraft\Domain\Services;
 
 use Phpfastcache\CacheManager;
-use Phpfastcache\Config\ConfigurationOption;
+use Phpfastcache\Drivers\Files\Config;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 //A wrapper service for the PHP-based caching to save on several MySQL reads
@@ -13,7 +13,11 @@ class DatabaseCacheService {
     #[Autowire('%hootdraft.cache_path%')] string $cachePath,
     #[Autowire('%hootdraft.cache_seconds%')] private int $cacheSeconds,
   ) {
-    $config = new ConfigurationOption(['path' => $cachePath]);
+    $config = new Config([
+      'path' => $cachePath,
+      // The files hold Draft Passwords: only the PHP user may read them
+      'defaultChmod' => 0700,
+    ]);
 
     $this->cacheInstance = CacheManager::getInstance('Files', $config);
   }

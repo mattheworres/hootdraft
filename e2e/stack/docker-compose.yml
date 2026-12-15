@@ -20,6 +20,8 @@ services:
       - php
 
   php:
+    # A fixed name lets CI build the image with a layer cache and start the stack without rebuilding it
+    image: hootdraft-e2e-php
     build:
       context: ../../docker/php
       args:

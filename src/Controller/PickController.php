@@ -9,6 +9,7 @@ use HootDraft\Domain\Repositories\PickRepository;
 use HootDraft\Domain\Repositories\PickSearchRepository;
 use HootDraft\Domain\Services\PickService;
 use HootDraft\Domain\Validators\PickValidator;
+use HootDraft\Http\RateLimit;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -47,7 +48,7 @@ class PickController
     return new JsonResponse($response, $response->responseType());
   }
 
-  #[Route('/draft/{draft_id}/pick/{pick_id}/depth_chart/{position_id}', name: 'pick_update_depth_chart', methods: ['PUT'], defaults: ['_checks' => ['draftViewable', 'draftInProgressOrCompletedTenMinutes']])]
+  #[Route('/draft/{draft_id}/pick/{pick_id}/depth_chart/{position_id}', name: 'pick_update_depth_chart', methods: ['PUT'], defaults: ['_rate_limit' => RateLimit::DepthChart->value, '_checks' => ['draftViewable', 'draftInProgressOrCompletedTenMinutes']])]
   public function updateDepthChart(string $draft_id, string $pick_id, string $position_id): JsonResponse
   {
     $draft = $this->drafts->Load((int) $draft_id);
@@ -70,7 +71,7 @@ class PickController
       return new JsonResponse($validity, $validity->responseType());
     }
 
-    $response = $this->service->UpdatePickDepthChart($draft, $pick);
+    $response = $this->service->UpdatePickDepthChart($pick);
 
     return new JsonResponse($response, $response->responseType());
   }
@@ -111,7 +112,7 @@ class PickController
   public function getAllRoundPicks(Request $request, string $draft_id, string $draft_round): JsonResponse
   {
     $draft = $this->drafts->Load((int) $draft_id);
-    $sortAscending = (bool) $request->query->get('sort_ascending');
+    $sortAscending = $request->query->getBoolean('sort_ascending');
 
     return new JsonResponse($this->picks->LoadRoundPicks($draft, (int) $draft_round, $sortAscending, false));
   }
@@ -120,7 +121,7 @@ class PickController
   public function getSelectedRoundPicks(Request $request, string $draft_id, string $draft_round): JsonResponse
   {
     $draft = $this->drafts->Load((int) $draft_id);
-    $sortAscending = (bool) $request->query->get('sort_ascending');
+    $sortAscending = $request->query->getBoolean('sort_ascending');
 
     return new JsonResponse($this->picks->LoadRoundPicks($draft, (int) $draft_round, $sortAscending));
   }

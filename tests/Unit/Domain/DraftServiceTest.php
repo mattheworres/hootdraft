@@ -4,6 +4,7 @@ namespace HootDraft\Tests\Unit\Domain;
 
 use HootDraft\Domain\Entities\Draft;
 use HootDraft\Domain\Models\DepthChartPositionCreateModel;
+use HootDraft\Domain\Models\HootDraftResponse;
 use HootDraft\Domain\Repositories\DepthChartPositionRepository;
 use HootDraft\Domain\Repositories\DraftDataRepository;
 use HootDraft\Domain\Repositories\DraftRepository;
@@ -14,9 +15,10 @@ use HootDraft\Domain\Repositories\RoundTimeRepository;
 use HootDraft\Domain\Repositories\TradeRepository;
 use HootDraft\Domain\Services\DraftService;
 use HootDraft\Domain\Services\TransactionService;
+use HootDraft\Tests\Support\DatabaseFailure;
 use HootDraft\Tests\Support\FakesPdoTransactions;
-use Psr\Log\LoggerInterface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class DraftServiceTest extends TestCase
 {
@@ -156,13 +158,12 @@ class DraftServiceTest extends TestCase
     $repository = $this->createStub(DraftRepository::class);
     $repository->method('Update')->willReturnArgument(0);
     $positions = $this->createStub(DepthChartPositionRepository::class);
-    $positions->method('Save')->willThrowException(new \Exception('Unable to create depth chart positions for 4'));
+    $positions->method('Save')->willThrowException(DatabaseFailure::exception());
 
     $response = $this->service($repository, $positions, null, $this->pdo(0, 1))
       ->UpdateDraft($this->draftWith('undrafted', 1), new DepthChartPositionCreateModel());
 
-    $this->assertFalse($response->success);
-    $this->assertSame(['Unable to create depth chart positions for 4'], $response->errors);
+    $this->assertFailedWith('Unable to update the draft.', $response);
   }
 
   public function testDeleteRemovesTheTradesAndPicksAndCommits(): void
@@ -212,16 +213,14 @@ class DraftServiceTest extends TestCase
 
   public function testAFailedStartRollsBack(): void
   {
-    $picks = $this->createStub(PickRepository::class);
-    $picks->method('SetupPicks')->willThrowException(new \Exception('Unable to setup picks.'));
+    $picks = $this->picksFailingOn('SetupPicks');
     $draft = $this->draftWith('in_progress', 0);
     $repository = $this->createStub(DraftRepository::class);
     $repository->method('UpdateStatus')->willReturn($draft);
 
     $response = $this->service($repository, null, $picks, $this->pdo(0, 1))->UpdateDraftStatus($draft, 'undrafted');
 
-    $this->assertFalse($response->success);
-    $this->assertSame(['Unable to setup picks.'], $response->errors);
+    $this->assertFailedWith('Unable to update the draft status.', $response);
   }
 
   public function testAnErrorInAStartRollsBackAndIsRethrown(): void
@@ -240,15 +239,13 @@ class DraftServiceTest extends TestCase
 
   public function testDeleteRollsBackWhenAStepFails(): void
   {
-    $picks = $this->createStub(PickRepository::class);
-    $picks->method('DeleteAllPicks')->willThrowException(new \Exception('Unable to delete picks for 4.'));
+    $picks = $this->picksFailingOn('DeleteAllPicks');
     $repository = $this->createMock(DraftRepository::class);
     $repository->expects($this->never())->method('DeleteDraft');
 
     $response = $this->service($repository, null, $picks, $this->pdo(0, 1))->DeleteDraft($this->draftWith('complete', 0));
 
-    $this->assertFalse($response->success);
-    $this->assertSame(['Unable to delete picks for 4.'], $response->errors);
+    $this->assertFailedWith('Unable to delete the draft.', $response);
   }
 
   public function testDeleteJoinsAnOpenTransactionAndLeavesItToTheCaller(): void
@@ -270,12 +267,25 @@ class DraftServiceTest extends TestCase
     $pdo = $this->createMock(\PDO::class);
     $pdo->method('inTransaction')->willReturn(true);
     $pdo->expects($this->never())->method('rollBack');
-    $picks = $this->createStub(PickRepository::class);
-    $picks->method('DeleteAllPicks')->willThrowException(new \Exception('Unable to delete picks for 4.'));
+    $picks = $this->picksFailingOn('DeleteAllPicks');
 
     $response = $this->service($this->createStub(DraftRepository::class), null, $picks, $pdo)->DeleteDraft($this->draftWith('complete', 0));
 
+    $this->assertFailedWith('Unable to delete the draft.', $response);
+  }
+
+  /** A database failure, whose text must reach the log and not the response */
+  private function picksFailingOn(string $method): PickRepository
+  {
+    $picks = $this->createStub(PickRepository::class);
+    $picks->method($method)->willThrowException(DatabaseFailure::exception());
+
+    return $picks;
+  }
+
+  private function assertFailedWith(string $message, HootDraftResponse $response): void
+  {
     $this->assertFalse($response->success);
-    $this->assertSame(['Unable to delete picks for 4.'], $response->errors);
+    $this->assertSame([$message], $response->errors);
   }
 }

@@ -126,7 +126,7 @@ class TradeTest extends CommishDraftTestCase
 
     $unknownManager = $this->call('POST', "/commish/draft/$draft/trade", $this->tradeBody($a, 999999999, [$picks[0]]));
     $this->assertSame(400, $unknownManager->getStatusCode());
-    $this->assertStringStartsWith('Unable to build trade:', $this->json($unknownManager)['errors'][0]);
+    $this->assertSame(['Unable to build trade.'], $this->json($unknownManager)['errors']);
 
     $unrelatedPick = $this->call('POST', "/commish/draft/$draft/trade", $this->tradeBody($a, $b, [$otherPicks[0]]));
     $this->assertSame(['Unable to build trade: Invalid trade data.'], $this->json($unrelatedPick)['errors']);

@@ -204,9 +204,7 @@ class PickRepository {
             "AND p.player_pick = ? LIMIT 1");
 
     $stmt->bindParam(1, $draft->draft_id);
-    $stmt->bindParam(2, $current_pick_number);
-
-    $current_pick_number = $draft->draft_current_pick + 1;
+    $stmt->bindValue(2, $draft->draft_current_pick + 1);
 
     $next_pick = new Pick();
     $stmt->setFetchMode(\PDO::FETCH_INTO, $next_pick);
@@ -396,11 +394,7 @@ class PickRepository {
         $new_pick->player_round = $current_round;
         $new_pick->player_pick = $pick;
 
-        try {
-          $this->_saveSetupPick($new_pick);
-        } catch (\Exception $e) {
-          throw new \Exception($e->getMessage());
-        }
+        $this->_saveSetupPick($new_pick);
 
         $pick++;
       }

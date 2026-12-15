@@ -6,18 +6,20 @@ use HootDraft\Domain\Models\DepthChartDisplayModel;
 use HootDraft\Domain\Models\HootDraftResponse;
 use HootDraft\Domain\Repositories\DepthChartPositionRepository;
 use HootDraft\Domain\Repositories\PickRepository;
+use Psr\Log\LoggerInterface;
 
 class DepthChartPositionService {
+  use ReportsFailures;
+
   public function __construct(
     private DepthChartPositionRepository $depthChartPositions,
     private PickRepository $pickRepository,
+    private LoggerInterface $logger,
   ) {
   }
 
   public function GetManagerDepthChart(Draft $draft, $manager_id) {
-    $response = new HootDraftResponse(true, array());
-
-    try {
+    return $this->respondWith('Unable to load the depth chart.', function (HootDraftResponse $response) use ($draft, $manager_id) {
       $depthChartPositions = $this->depthChartPositions->LoadAll($draft->draft_id);
 
       $response->manager_id = $manager_id;
@@ -49,13 +51,6 @@ class DepthChartPositionService {
 
         $response->depthChartPositions[] = new DepthChartDisplayModel($position->id, $position->position, $position->slots, $picks);
       }
-    } catch (\Exception $e) {
-      $response->success = false;
-      $response->errors[] = $e->getMessage();
-
-      return $response;
-    }
-
-    return $response;
+    });
   }
 }
