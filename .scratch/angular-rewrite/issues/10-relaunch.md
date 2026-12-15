@@ -12,4 +12,4 @@
 - [ ] Manual check on real Safari (macOS and iOS)
 - [ ] Manual check of registration with the real reCAPTCHA keys
 - [ ] Manual check of real outgoing email (Email Verification Key and Reset Key)
-- [ ] Production deploy
+- [ ] Production deploy: new DO droplet + configure nginx to use brotli where enabled, gzip fallback
