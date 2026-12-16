@@ -37,3 +37,9 @@ export interface EmailedKey {
   email: string;
   key: string;
 }
+
+export interface Invitation {
+  email: string;
+  name: string;
+  message: string;
+}

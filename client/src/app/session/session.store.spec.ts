@@ -107,6 +107,39 @@ describe('SessionStore', () => {
     expect(answered).toBe(true);
   });
 
+  describe('when /me does not answer within 10 seconds', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('stops waiting, cancels the request, and treats a new tab as anonymous', async () => {
+      const { session, http } = setUp();
+      let answered = false;
+
+      void session.checkSession();
+      const waiting = session.sessionChecked().then(() => (answered = true));
+      const request = http.expectOne('api/me');
+
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(answered).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(1);
+      await waiting;
+      expect(request.cancelled).toBe(true);
+      expect(session.loggedIn()).toBe(false);
+    });
+
+    it('keeps the user of a reloaded tab', async () => {
+      const tab = await reloadedLoggedInTab();
+
+      const checked = tab.session.checkSession();
+      tab.http.expectOne('api/me');
+      await vi.advanceTimersByTimeAsync(10_000);
+      await checked;
+
+      expect(tab.session.user()).toEqual({ name: 'Ann', isAdmin: false });
+    });
+  });
+
   it('shows the user of a reloaded tab before /me answers', async () => {
     const { session } = await reloadedLoggedInTab();
 
@@ -200,5 +233,42 @@ describe('SessionStore', () => {
     await loggingIn;
 
     expect(toasts.toasts()).toEqual([]);
+  });
+
+  it('invites a new user (INV-02)', async () => {
+    const { session, http } = setUp();
+    const invitation = { email: 'bo@example.com', name: 'Bo', message: 'Join us' };
+
+    const inviting = session.invite(invitation);
+    const request = http.expectOne('api/commish/user/invite');
+    expect(request.request.body).toEqual(invitation);
+    request.flush({ success: true, errors: [] });
+
+    expect(await inviting).toEqual({ invited: true });
+  });
+
+  it('gives the reason of a refused invitation (INV-04)', async () => {
+    const { session, http } = setUp();
+
+    const inviting = session.invite({ email: 'ann@example.com', name: 'Bo', message: '' });
+    http
+      .expectOne('api/commish/user/invite')
+      .flush(
+        { success: false, errors: ['Email already registered.'] },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+    expect(await inviting).toEqual({ invited: false, message: 'Email already registered.' });
+  });
+
+  it('leaves an ended session to the shared message when an invitation finds it (W-33)', async () => {
+    const tab = await reloadedLoggedInTab();
+
+    const inviting = tab.session.invite({ email: 'bo@example.com', name: 'Bo', message: '' });
+    tab.http
+      .expectOne('api/commish/user/invite')
+      .flush({ success: false, error: 'Unauthorized' }, unauthorized);
+
+    expect(await inviting).toEqual({ invited: false, message: null });
   });
 });

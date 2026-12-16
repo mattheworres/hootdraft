@@ -2,7 +2,7 @@ import { Locator, Page } from '@playwright/test';
 import { ApiSetup, DraftStatus, LoggedInUser } from '../helpers/api';
 import { boardPicks, boardRoute } from '../helpers/draft-board';
 import { DraftRoute, draftIndexRoute, draftName } from '../helpers/draft-screen';
-import { profileHeading } from '../helpers/navigation';
+import { inviteDialogHeading, inviteFriendLink, profileHeading } from '../helpers/navigation';
 import { recaptchaCheckbox } from '../helpers/recaptcha';
 
 /** What the capture of one screen needs. Both clients use the same value, so they show the same data. */
@@ -14,6 +14,8 @@ export interface ScreenState {
   loaded: (page: Page) => Locator;
   /** Areas that differ between two captures of one client, such as a running Pick Timer. The report paints them over. */
   mask?: (page: Page) => Locator[];
+  /** Runs once the screen has loaded, for a screen that shows only after a click, such as a dialog. */
+  step?: (page: Page) => Promise<void>;
 }
 
 export interface Screen {
@@ -40,6 +42,18 @@ export const SCREENS: Screen[] = [
     setup: async () => ({
       route: '/login',
       loaded: (page) => page.getByRole('heading', { name: 'Commissioner Login' }),
+    }),
+  },
+  {
+    name: 'Invite New User dialog',
+    setup: async (api) => ({
+      route: '/home',
+      user: await api.registerCommissioner(),
+      loaded: (page) => inviteFriendLink(page),
+      step: async (page) => {
+        await inviteFriendLink(page).click();
+        await inviteDialogHeading(page).waitFor();
+      },
     }),
   },
   {

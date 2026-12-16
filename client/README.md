@@ -19,8 +19,8 @@ npm run lint        # angular-eslint
 | `src/app/api/`      | The only code that knows the API's field names. `api-types.ts` mirrors the API's JSON, `mapping.ts` maps it to the client types, and `HootDraftApi` has one typed function for each API route |
 | `src/app/domain/`   | The client types, in the terms of `GLOSSARY.md`                                                                                                                                               |
 | `src/app/session/`  | The login session store and the route guards                                                                                                                                                  |
-| `src/app/shared/`   | The widgets: navigation bar, footer, modal, confirm prompt, working modal, toasts, loading indicator, tooltip, and dropdown. Each outputs the Bootstrap 3 markup                              |
-| `src/app/features/` | The screens. Until Phases 5 to 8 build them, each route shows a placeholder                                                                                                                   |
+| `src/app/shared/`   | The widgets: navigation bar, footer, modal, confirm prompt, working modal, toasts, loading indicator, tooltip, dropdown, toggle switch, and the parts that forms share (`form/`). Each outputs the Bootstrap 3 markup                              |
+| `src/app/features/` | The screens. A route whose screen Phases 5 to 8 have not built yet shows a placeholder                                                                                                                   |
 | `src/styles/`       | The Less files of `app/css/` (one import of `style.less` now reads `animations.less`), and `legacy.css` for the rules of the old widget libraries                                                                                    |
 
 ## Rules

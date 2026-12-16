@@ -10,7 +10,15 @@ import { footerVersionText, knownFailureOnAngularJs } from '../helpers/client';
 import { boardRoute } from '../helpers/draft-board';
 import { openDraftScreen, openDraftScreenLoggedIn } from '../helpers/draft-screen';
 import { failApiRequest, recordApiRequests } from '../helpers/intercept';
-import { adminMenuButton, expectFooterHidden, expectLoginRoute, logoLink, userLink } from '../helpers/navigation';
+import {
+  adminMenuButton,
+  expectFooterHidden,
+  expectLoginRoute,
+  inviteDialogHeading,
+  inviteFriendLink,
+  logoLink,
+  userLink,
+} from '../helpers/navigation';
 import { readEmailVerificationKey, readResetKey } from '../helpers/mailpit';
 import { expect, test } from '../helpers/test';
 import { setEmailVerificationKeyTime } from '../helpers/timestamps';
@@ -38,7 +46,7 @@ async function expectAnonymousNavigation(page: Page) {
   await expect(logoLink(page)).toHaveAttribute('href', /^\/?home$/);
   await expect(page.getByRole('button', { name: 'Commissioner Login' })).toHaveAttribute('href', /^\/?login$/);
   await expect(page.getByRole('link', { name: 'New League' })).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Invite A Friend' })).toBeHidden();
+  await expect(inviteFriendLink(page)).toBeHidden();
   await expect(adminMenuButton(page)).toBeHidden();
 }
 
@@ -58,7 +66,7 @@ async function reloadAfterSessionEnds(
 async function openInviteDialog(page: Page, context: BrowserContext, setup: ApiSetup) {
   const commissioner = await setup.logInNewCommissioner(context);
   await page.goto('/home');
-  await page.getByRole('link', { name: 'Invite A Friend' }).click();
+  await inviteFriendLink(page).click();
 
   return { commissioner, dialog: page.getByRole('dialog') };
 }
@@ -269,7 +277,7 @@ test('NAV-02 a Commissioner sees the Commissioner navigation without Admin Stuff
   await page.goto('/home');
 
   await expect(page.getByRole('link', { name: 'New League' })).toHaveAttribute('href', /^\/?commish\/draft\/create$/);
-  await expect(page.getByRole('link', { name: 'Invite A Friend' })).toBeVisible();
+  await expect(inviteFriendLink(page)).toBeVisible();
   await expect(userLink(page, commissioner.name)).toHaveAttribute('href', /^\/?profile$/);
   await expect(page.getByText(`${commissioner.name} logged in`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
@@ -441,13 +449,9 @@ test('NAV-10 an unknown URL goes to /home', async ({ page }) => {
 });
 
 test('INV-01 Invite A Friend opens the dialog with a disabled Invite button', async ({ page, context, setup }) => {
-  const commissioner = await setup.logInNewCommissioner(context);
-  await page.goto('/home');
+  const { dialog } = await openInviteDialog(page, context, setup);
 
-  await page.getByRole('link', { name: 'Invite A Friend' }).click();
-
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: 'Invite New User' })).toBeVisible();
+  await expect(inviteDialogHeading(page)).toBeVisible();
   await expect(dialog.getByRole('textbox', { name: 'Email' })).toBeVisible();
   await expect(dialog.getByTestId('invite-name')).toBeVisible();
   await expect(dialog.getByTestId('invite-message')).toBeVisible();

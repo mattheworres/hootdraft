@@ -4,6 +4,14 @@ const { defineConfig } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 
+// inject() needs the injection context, which ends at the first await: a later call throws NG0203 at runtime. In a
+// guard that turns into a failed navigation. @angular-eslint/inject-at-top only checks class fields.
+const INJECT_AFTER_AWAIT = {
+  selector:
+    ':function[async=true] > BlockStatement > :has(AwaitExpression) ~ * CallExpression[callee.name="inject"]',
+  message: 'Call inject() before the first await: the injection context ends there.',
+};
+
 module.exports = defineConfig([
   {
     files: ['**/*.ts'],
@@ -84,6 +92,29 @@ module.exports = defineConfig([
       '@angular-eslint/no-duplicates-in-metadata-arrays': 'error',
       '@angular-eslint/no-attribute-decorator': 'error',
       '@angular-eslint/no-queries-metadata-property': 'error',
+      'no-restricted-syntax': ['error', INJECT_AFTER_AWAIT],
+    },
+  },
+  {
+    // A guard runs on each navigation, so it only reads what a store already loaded, and it redirects by returning a
+    // UrlTree. A request or a navigation of its own can hang or race the navigation that called it.
+    files: ['**/guards.ts', '**/*.guard.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: '@angular/common/http', message: 'A guard reads a store; it does not send requests.' }],
+          patterns: [{ group: ['**/api/*'], message: 'A guard reads a store; it does not send requests.' }],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        INJECT_AFTER_AWAIT,
+        {
+          selector: 'CallExpression[callee.property.name=/^navigate(ByUrl)?$/]',
+          message: 'Return a UrlTree (router.parseUrl) instead of navigating from a guard.',
+        },
+      ],
     },
   },
   {

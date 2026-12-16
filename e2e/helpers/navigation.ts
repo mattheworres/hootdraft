@@ -31,6 +31,16 @@ export async function expectFooterHidden(page: Page): Promise<void> {
   await expect(page.getByRole('link', { name: 'GNU GPL3 License' })).toBeHidden();
 }
 
+/** The link in the navigation that opens the "Invite New User" dialog. */
+export function inviteFriendLink(page: Page) {
+  return page.getByRole('link', { name: 'Invite A Friend' });
+}
+
+/** The heading of the "Invite New User" dialog. */
+export function inviteDialogHeading(page: Page) {
+  return page.getByRole('dialog').getByRole('heading', { name: 'Invite New User' });
+}
+
 export interface MenuRoute {
   /** The name of the link in the menu. */
   link: string;

@@ -17,5 +17,7 @@
 - [ ] The Draft Password prompt
 - [ ] The multi-viewer inventory rows pass
 - [ ] The inventory rows of each route group pass on the new client in four browsers and are marked as migrated
+- [ ] Mark the rows that ticket 05a left unmigrated: LOGIN-03, LOGIN-04, LOGIN-13, NAV-08
+- [ ] BOARD-01 sends the viewer from a screen that is not an auth route. `RouteHistoryStore` only answers for auth screens and their guards: give it the route before the current one (W-06)
 - [ ] Each pull request adds its screens to the screenshot report and reviews the differences. Follow "When you migrate a route group" in `e2e/README.md`
 - [ ] Before the commit, give the human reviewer a write-up of what changed and of each remaining screenshot difference. The reviewer puts it in the pull request description. See step 4 of "When you migrate a route group" in `e2e/README.md`

@@ -9,26 +9,29 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { apiErrorMessage, isUnauthorized } from '../api/api-errors';
 import { HootDraftApi } from '../api/hootdraft-api';
-import type { Credentials, SessionUser } from '../domain/user';
+import type { Credentials, Invitation, SessionUser } from '../domain/user';
+import { screenData } from '../shared/current-url';
 import { ToastStore } from '../shared/toast/toast.store';
 
 // sessionStorage is per tab, as in the AngularJS client: a reload keeps the user, and a new tab asks /me
 const STORAGE_KEY = 'hootdraft.sessionUser';
+const SESSION_CHECK_TIMEOUT_MS = 10_000;
 
 export type LoginResult = { loggedIn: true } | { loggedIn: false; message: string };
 
-/** Whether the screen that shows needs a login. A route says so in its data (`requiresLogin`, set in app.routes.ts). */
-function screenRequiresLogin(router: Router): boolean {
-  let route = router.routerState.snapshot.root;
+/** A null message: the session ended, and the shared message says so (NAV-06 in docs/flow-inventory.md). */
+export type InviteResult = { invited: true } | { invited: false; message: string | null };
 
-  while (route.firstChild) {
-    route = route.firstChild;
+/** The text for a request that the API refused. Another error is a defect in the client, so it goes on. */
+function refusal(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse)) {
+    throw error;
   }
 
-  return route.data['requiresLogin'] === true;
+  return apiErrorMessage(error);
 }
 
 function storedUser(): SessionUser | null {
@@ -75,7 +78,7 @@ export const SessionStore = signalStore(
         setUser(null);
         toasts.info('Your login has expired. You must log back in if you wish to continue.');
 
-        if (screenRequiresLogin(router)) {
+        if (screenData(router).requiresLogin) {
           void router.navigateByUrl('/login');
         }
       },
@@ -83,9 +86,15 @@ export const SessionStore = signalStore(
   }),
   withMethods(
     (store, api = inject(HootDraftApi), router = inject(Router), toasts = inject(ToastStore)) => ({
-      /** Asks the API whom the session cookie belongs to. The client calls it once, on start. */
+      /**
+       * Asks the API whom the session cookie belongs to. The client calls it once, on start.
+       *
+       * The guards of /home and the login routes wait for this answer, and the browser never gives up on a request.
+       * So a /me that hangs would leave those routes blank. After 10 seconds the check stops waiting, and the tab keeps
+       * what it knew: the user of a reloaded tab, or nobody. A session that did end then gets a 401 at the next request.
+       */
       checkSession(): Promise<void> {
-        store._checked.promise = firstValueFrom(api.me()).then(
+        store._checked.promise = firstValueFrom(api.me().pipe(timeout(SESSION_CHECK_TIMEOUT_MS))).then(
           (user) => store._setUser(user),
           (error: unknown) => {
             if (isUnauthorized(error)) {
@@ -110,11 +119,17 @@ export const SessionStore = signalStore(
 
           return { loggedIn: true };
         } catch (error) {
-          if (!(error instanceof HttpErrorResponse)) {
-            throw error;
-          }
+          return { loggedIn: false, message: refusal(error) };
+        }
+      },
 
-          return { loggedIn: false, message: apiErrorMessage(error) };
+      async invite(invitation: Invitation): Promise<InviteResult> {
+        try {
+          await firstValueFrom(api.invite(invitation));
+
+          return { invited: true };
+        } catch (error) {
+          return { invited: false, message: isUnauthorized(error) ? null : refusal(error) };
         }
       },
 
