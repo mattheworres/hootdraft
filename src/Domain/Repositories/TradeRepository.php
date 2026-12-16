@@ -103,11 +103,14 @@ class TradeRepository {
   }
 
   public function SaveTrade(Trade $trade) {
-    $stmt = $this->pdo->prepare("INSERT INTO trades (draft_id, manager1_id, manager2_id, trade_round, trade_time) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())");
+    $stmt = $this->pdo->prepare("INSERT INTO trades (draft_id, manager1_id, manager2_id, trade_round, trade_time) VALUES (?, ?, ?, ?, ?)");
     $stmt->bindParam(1, $trade->draft_id);
     $stmt->bindParam(2, $trade->manager1->manager_id);
     $stmt->bindParam(3, $trade->manager2->manager_id);
     $stmt->bindParam(4, $trade->trade_round);
+    // Set here, so the answer to the entered Trade has it
+    $trade->trade_time = gmdate('Y-m-d H:i:s');
+    $stmt->bindParam(5, $trade->trade_time);
 
     if (!$stmt->execute()) {
       throw new \Exception("Unable to save trade.");

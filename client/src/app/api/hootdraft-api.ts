@@ -17,8 +17,8 @@ import type {
 } from '../domain/draft';
 import type {
   AddedPick,
-  DepthChartSlot,
   Manager,
+  ManagerDepthChartPosition,
   Pick,
   PickEntryState,
   PickPlayer,
@@ -42,12 +42,14 @@ import {
   toCommissioner,
   toAdminDraft,
   toApiDraftStatus,
-  toDepthChartSlot,
+  toManagerDepthChartPosition,
+  toDraftId,
   toDraftRequest,
   toDraftStats,
   toEditableDraft,
   toLeagueData,
   toManager,
+  toManagers,
   toNewDraftDefaults,
   toPick,
   toPickEntryState,
@@ -62,6 +64,7 @@ import {
   toUser,
   toUserProfile,
   toViewedDraft,
+  toViewedDrafts,
 } from './mapping';
 
 /** The API answers below `/api/`, on the host that serves the client. */
@@ -216,15 +219,11 @@ export class HootDraftApi {
   }
 
   drafts(): Observable<ViewedDraft[]> {
-    return this.get<api.ApiViewedDraft[]>('drafts').pipe(
-      map((drafts) => drafts.map(toViewedDraft)),
-    );
+    return this.get<api.ApiViewedDraft[]>('drafts').pipe(map(toViewedDrafts));
   }
 
   draftsOfCommissioner(commissionerId: UserId): Observable<ViewedDraft[]> {
-    return this.get<api.ApiViewedDraft[]>(`drafts/${commissionerId}`).pipe(
-      map((drafts) => drafts.map(toViewedDraft)),
-    );
+    return this.get<api.ApiViewedDraft[]>(`drafts/${commissionerId}`).pipe(map(toViewedDrafts));
   }
 
   draft(draftId: DraftId): Observable<ViewedDraft> {
@@ -272,15 +271,13 @@ export class HootDraftApi {
   }
 
   managers(draftId: DraftId): Observable<Manager[]> {
-    return this.get<api.ApiManager[]>(`draft/${draftId}/managers`).pipe(
-      map((managers) => managers.map(toManager)),
-    );
+    return this.get<api.ApiManager[]>(`draft/${draftId}/managers`).pipe(map(toManagers));
   }
 
-  depthChart(draftId: DraftId, managerId: ManagerId): Observable<DepthChartSlot[]> {
+  depthChart(draftId: DraftId, managerId: ManagerId): Observable<ManagerDepthChartPosition[]> {
     return this.get<api.ApiManagerDepthChart>(
       `draft/${draftId}/manager/${managerId}/depth_chart`,
-    ).pipe(map((response) => response.depthChartPositions.map(toDepthChartSlot)));
+    ).pipe(map((response) => response.depthChartPositions.map(toManagerDepthChartPosition)));
   }
 
   /** Puts a Selected Pick in a Depth Chart position of its Manager. */
@@ -302,7 +299,7 @@ export class HootDraftApi {
   }
 
   /** The Picks that changed after the Draft's counter reached `counter`, and the Pick Timer. */
-  pickUpdates(draftId: DraftId, counter: number): Observable<PickUpdates> {
+  pickUpdates(draftId: DraftId, counter: number): Observable<PickUpdates | null> {
     return this.get<api.ApiUpdatedPicks>(`draft/${draftId}/picks/updated`, {
       pick_counter: counter,
     }).pipe(map(toPickUpdates));
@@ -376,23 +373,23 @@ export class HootDraftApi {
     return this.get<api.ApiCommishDraft>(`commish/draft/${draftId}`).pipe(map(toEditableDraft));
   }
 
-  createDraft(settings: DraftSettings): Observable<ViewedDraft> {
+  createDraft(settings: DraftSettings): Observable<DraftId> {
     return this.post<api.ApiDraftResponse>('commish/draft', toDraftRequest(settings)).pipe(
-      map((response) => toViewedDraft(response.draft)),
+      map((response) => toDraftId(response.draft.draft_id)),
     );
   }
 
-  updateDraft(draftId: DraftId, settings: DraftSettings): Observable<ViewedDraft> {
+  updateDraft(draftId: DraftId, settings: DraftSettings): Observable<void> {
     return this.put<api.ApiDraftResponse>(
       `commish/draft/${draftId}`,
       toDraftRequest(settings),
-    ).pipe(map((response) => toViewedDraft(response.draft)));
+    ).pipe(toVoid);
   }
 
-  setDraftStatus(draftId: DraftId, status: DraftStatus): Observable<ViewedDraft> {
+  setDraftStatus(draftId: DraftId, status: DraftStatus): Observable<void> {
     return this.put<api.ApiDraftResponse>(`commish/draft/${draftId}/status`, {
       status: toApiDraftStatus(status),
-    }).pipe(map((response) => toViewedDraft(response.draft)));
+    }).pipe(toVoid);
   }
 
   deleteDraft(draftId: DraftId): Observable<void> {
@@ -414,9 +411,7 @@ export class HootDraftApi {
   }
 
   commissionerManagers(draftId: DraftId): Observable<Manager[]> {
-    return this.get<api.ApiManager[]>(`commish/draft/${draftId}/managers`).pipe(
-      map((managers) => managers.map(toManager)),
-    );
+    return this.get<api.ApiManager[]>(`commish/draft/${draftId}/managers`).pipe(map(toManagers));
   }
 
   addManager(draftId: DraftId, name: string): Observable<Manager> {
@@ -429,7 +424,7 @@ export class HootDraftApi {
     const body = { managers: names.map((name) => ({ manager_name: name })) };
 
     return this.post<api.ApiManagersResponse>(`commish/draft/${draftId}/managers`, body).pipe(
-      map((response) => response.managers.map(toManager)),
+      map((response) => toManagers(response.managers)),
     );
   }
 
@@ -450,7 +445,7 @@ export class HootDraftApi {
   deleteManager(draftId: DraftId, managerId: ManagerId): Observable<Manager[]> {
     return this.delete<api.ApiManagersResponse>(
       `commish/draft/${draftId}/manager/${managerId}`,
-    ).pipe(map((response) => response.managers.map(toManager)));
+    ).pipe(map((response) => toManagers(response.managers)));
   }
 
   /** Searches the Pro Player list by one term, or with `criteria` by each field. */

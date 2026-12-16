@@ -68,8 +68,7 @@ class ManagerTest extends CommishDraftTestCase
     $body = $this->json($created);
     $this->assertTrue($body['success']);
     $this->assertSame('Zed', $body['manager']['manager_name']);
-    // The response echoes the entity as given (no draft_order), the order is assigned in the database
-    $this->assertNull($body['manager']['draft_order']);
+    $this->assertSame(1, $body['manager']['draft_order']);
 
     $this->assertTrue($this->json($this->call('POST', "/commish/draft/$id/manager", ['manager_name' => 'Yan']))['success']);
     $this->assertSame([1, 2], array_map('intval', $this->db()->fetchFirstColumn('SELECT draft_order FROM managers WHERE draft_id = ? ORDER BY draft_order', [$id])));
@@ -93,6 +92,7 @@ class ManagerTest extends CommishDraftTestCase
     $created = $this->call('POST', "/commish/draft/$id/managers", ['managers' => [['manager_name' => 'A'], ['manager_name' => 'B'], ['manager_name' => 'C']]]);
     $this->assertSame(201, $created->getStatusCode(), $created->getContent());
     $ids = array_column($this->json($created)['managers'], 'manager_id');
+    $this->assertSame([1, 2, 3], array_column($this->json($created)['managers'], 'draft_order'));
     $this->assertCount(3, $ids);
     $this->assertSame(['A', 'B', 'C'], $this->names($id));
 

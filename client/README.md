@@ -21,7 +21,7 @@ npm run lint        # angular-eslint
 | `src/app/session/`  | The login session store and the route guards                                                                                                                                                  |
 | `src/app/shared/`   | The widgets: navigation bar, footer, modal, confirm prompt, working modal, toasts, loading indicator, tooltip, and dropdown. Each outputs the Bootstrap 3 markup                              |
 | `src/app/features/` | The screens. Until Phases 5 to 8 build them, each route shows a placeholder                                                                                                                   |
-| `src/styles/`       | The Less files of `app/css/`, copied unchanged, and `legacy.css` for the rules of the old widget libraries                                                                                    |
+| `src/styles/`       | The Less files of `app/css/` (one import of `style.less` now reads `animations.less`), and `legacy.css` for the rules of the old widget libraries                                                                                    |
 
 ## Rules
 

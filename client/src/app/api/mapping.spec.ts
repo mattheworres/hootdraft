@@ -1,5 +1,13 @@
 import type { ApiDraft, ApiLockedDraft, ApiManager, ApiPick, ApiTrade } from './api-types';
-import { toDraftRequest, toPick, toRoundTime, toTrade, toUser, toViewedDraft } from './mapping';
+import {
+  toDraftRequest,
+  toPick,
+  toPickUpdates,
+  toRoundTime,
+  toTrade,
+  toUser,
+  toViewedDraft,
+} from './mapping';
 
 // Copied from a `/draft/{id}` answer of the E2E stack
 const inProgressDraft: ApiDraft = {
@@ -300,5 +308,11 @@ describe('toRoundTime', () => {
     };
 
     expect(toRoundTime(roundTime)).toEqual({ round, seconds });
+  });
+});
+
+describe('toPickUpdates', () => {
+  it('reports nothing changed when the API sends the counter only', () => {
+    expect(toPickUpdates({ success: true, errors: [], draft_counter: 2 })).toBeNull();
   });
 });

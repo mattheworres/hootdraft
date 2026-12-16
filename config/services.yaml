@@ -2,7 +2,6 @@ parameters:
   # Application settings that used to be constants in appsettings.php. See .env for descriptions.
   hootdraft.app_base_url: '%env(APP_BASE_URL)%'
   hootdraft.api_base_url: '%env(API_BASE_URL)%'
-  hootdraft.draft_password_header: '%env(DRAFT_PASSWORD_HEADER)%'
   hootdraft.recaptcha_secret: '%env(RECAPTCHA_SECRET)%'
   hootdraft.cache_seconds: '%env(int:CACHE_SECONDS)%'
   hootdraft.default_cache_path: '%kernel.project_dir%/var/cache/drafts'

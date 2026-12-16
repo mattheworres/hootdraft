@@ -15,8 +15,8 @@ import type {
 } from '../domain/draft';
 import type {
   AddedPick,
-  DepthChartSlot,
   Manager,
+  ManagerDepthChartPosition,
   Pick,
   PickEntryState,
   PickPlayer,
@@ -43,7 +43,7 @@ import type {
   ApiCommishDraft,
   ApiCurrentPick,
   ApiDepthChartPosition,
-  ApiDepthChartSlot,
+  ApiManagerDepthChartPosition,
   ApiDraft,
   ApiDraftCreateDefaults,
   ApiDraftData,
@@ -66,7 +66,7 @@ import type {
 } from './api-types';
 
 // The API's IDs, as the typed IDs of the client. Some routes send an ID as a string.
-const toDraftId = (id: ApiNumeric) => Number(id) as DraftId;
+export const toDraftId = (id: ApiNumeric) => Number(id) as DraftId;
 const toManagerId = (id: ApiNumeric) => Number(id) as ManagerId;
 const toPickId = (id: ApiNumeric) => Number(id) as PickId;
 const toTradeAssetId = (id: ApiNumeric) => Number(id) as TradeAssetId;
@@ -151,6 +151,10 @@ export function toViewedDraft(draft: ApiViewedDraft): ViewedDraft {
   return toDraft(draft);
 }
 
+export function toViewedDrafts(drafts: ApiViewedDraft[]): ViewedDraft[] {
+  return drafts.map(toViewedDraft);
+}
+
 export function toPick(pick: ApiPick): Pick {
   return {
     id: toPickId(pick.player_id),
@@ -186,6 +190,10 @@ export function toManager(manager: ApiManager): Manager {
     name: manager.manager_name,
     draftOrder: manager.draft_order,
   };
+}
+
+export function toManagers(managers: ApiManager[]): Manager[] {
+  return managers.map(toManager);
 }
 
 export function toTrade(trade: ApiTrade): Trade {
@@ -307,7 +315,9 @@ export function toLeagueData(data: ApiDraftData): LeagueData {
   };
 }
 
-export function toDepthChartSlot(slot: ApiDepthChartSlot): DepthChartSlot {
+export function toManagerDepthChartPosition(
+  slot: ApiManagerDepthChartPosition,
+): ManagerDepthChartPosition {
   return {
     positionId: toOptionalPositionId(slot.depth_chart_position_id),
     position: slot.position,
@@ -316,12 +326,17 @@ export function toDepthChartSlot(slot: ApiDepthChartSlot): DepthChartSlot {
   };
 }
 
-export function toPickUpdates(updates: ApiUpdatedPicks): PickUpdates {
+/** Null when no Pick changed. */
+export function toPickUpdates(updates: ApiUpdatedPicks): PickUpdates | null {
+  if (!updates.updated_picks) {
+    return null;
+  }
+
   return {
     changedPicks: updates.updated_picks.map(toPick),
     currentPick: updates.current_pick ? toPick(updates.current_pick) : null,
     previousPick: updates.previous_pick ? toPick(updates.previous_pick) : null,
-    secondsRemaining: updates.timer_enabled ? updates.seconds_remaining : null,
+    secondsRemaining: updates.timer_enabled ? (updates.seconds_remaining ?? null) : null,
     counter: updates.draft_counter,
   };
 }

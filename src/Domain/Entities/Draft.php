@@ -27,6 +27,9 @@ namespace HootDraft\Domain\Entities;
 #[\AllowDynamicProperties]
 class Draft {
   /** Stored `draft_status` values. See GLOSSARY.md: Setting Up, In Progress, Complete. */
+  /** Carries the Draft Password of a request. Both clients send this name. */
+  public const PASSWORD_HEADER = 'X-PhpDraft-DraftPassword';
+
   public const STATUS_SETTING_UP = 'undrafted';
   public const STATUS_IN_PROGRESS = 'in_progress';
   public const STATUS_COMPLETE = 'complete';

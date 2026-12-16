@@ -100,6 +100,7 @@ class TradeTest extends CommishDraftTestCase
     $trade = $body['trade'];
     $this->assertSame($draft, (int) $trade['draft_id']);
     $this->assertSame(1, (int) $trade['trade_round']);
+    $this->assertSame($this->db()->fetchOne('SELECT trade_time FROM trades WHERE trade_id = ?', [$trade['trade_id']]) . ' UTC', $trade['trade_time']);
     $this->assertCount(2, $trade['trade_assets']);
     // Strings, unchanged: TradeRepository::SaveAssets binds was_drafted by reference, and PDO turns it into a string
     $this->assertSame(['1', '0'], array_column($trade['trade_assets'], 'was_drafted'));

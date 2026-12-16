@@ -8,13 +8,19 @@ const LOGIN_GUARDS: CanActivateFn[] = [commissionerGuard, adminGuard];
  * A route of a screen that a later phase of AngularRewrite.md builds. Until then it shows a placeholder. Each phase
  * replaces `loadComponent` with the screen's own component.
  */
-function screen(path: string, name: string, canActivate: CanActivateFn[] = []): Route {
+function screen(
+  path: string,
+  name: string,
+  canActivate: CanActivateFn[] = [],
+  { usesWholeScreen = false } = {},
+): Route {
   return {
     path,
     loadComponent: () => import('./features/placeholder/placeholder'),
     data: {
       screen: name,
       requiresLogin: canActivate.some((guard) => LOGIN_GUARDS.includes(guard)),
+      usesWholeScreen,
     },
     canActivate,
   };
@@ -47,8 +53,8 @@ export const routes: Routes = [
   ...withOptionalEmailAndKey('inviteSetup', 'Invite Setup', [sessionCheckedGuard]),
 
   screen('draft/:draft_id', 'Draft'),
-  screen('draft/:draft_id/board', 'Draft Board'),
-  screen('draft/:draft_id/depth_chart', 'Depth Chart'),
+  screen('draft/:draft_id/board', 'Draft Board', [], { usesWholeScreen: true }),
+  screen('draft/:draft_id/depth_chart', 'Depth Chart', [], { usesWholeScreen: true }),
   screen('draft/:draft_id/trades', 'Trades'),
   screen('draft/:draft_id/stats', 'Draft Stats'),
   screen('draft/:draft_id/picks/manager', 'Picks by Manager'),

@@ -132,7 +132,8 @@ export interface ApiDraftRequest {
 }
 
 export interface ApiDraftResponse extends ApiResponse {
-  draft: ApiDraft;
+  /** The saved row only, without the display and viewer fields of `ApiDraft` */
+  draft: { draft_id: ApiNumeric };
 }
 
 export interface ApiDraftOptions extends ApiResponse {
@@ -196,11 +197,12 @@ export interface ApiAllPicks extends ApiResponse {
 }
 
 export interface ApiUpdatedPicks extends ApiResponse {
-  updated_picks: ApiPick[];
-  current_pick: ApiPick | null;
-  previous_pick: ApiPick | null;
-  timer_enabled: boolean;
-  seconds_remaining: number | null;
+  /** This and the fields down to `seconds_remaining` are left out when no Pick changed */
+  updated_picks?: ApiPick[];
+  current_pick?: ApiPick | null;
+  previous_pick?: ApiPick | null;
+  timer_enabled?: boolean;
+  seconds_remaining?: number | null;
   draft_counter: number;
 }
 
@@ -358,7 +360,7 @@ export interface ApiDepthChartPosition {
 }
 
 /** One position of a Manager's Depth Chart. The first has no ID: it holds the unassigned Picks. */
-export interface ApiDepthChartSlot {
+export interface ApiManagerDepthChartPosition {
   depth_chart_position_id: number | null;
   position: string;
   slots: number | null;
@@ -367,7 +369,7 @@ export interface ApiDepthChartSlot {
 
 export interface ApiManagerDepthChart extends ApiResponse {
   manager_id: number;
-  depthChartPositions: ApiDepthChartSlot[];
+  depthChartPositions: ApiManagerDepthChartPosition[];
 }
 
 export interface ApiPositions extends ApiResponse {

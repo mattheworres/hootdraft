@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { apiInterceptors } from './api-interceptors';
-import { DraftPasswordStorage } from './draft-password';
+import { DraftPasswordStore } from './draft-password';
 
 function setUp() {
   TestBed.configureTestingModule({
@@ -32,7 +32,7 @@ describe('the API headers', () => {
 
   it('sends the Draft Password that the viewer entered', () => {
     const { http, backend } = setUp();
-    TestBed.inject(DraftPasswordStorage).set('owls');
+    TestBed.inject(DraftPasswordStore).set('owls');
 
     http.get('api/draft/7').subscribe();
 
@@ -53,7 +53,7 @@ describe('the API headers', () => {
 
   it('adds neither header to a request that does not go to the API', () => {
     const { http, backend } = setUp();
-    TestBed.inject(DraftPasswordStorage).set('owls');
+    TestBed.inject(DraftPasswordStore).set('owls');
 
     http.get('https://www.google.com/recaptcha/api.js').subscribe();
 

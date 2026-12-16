@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** awaiting-human-review
+**Status:** completed
 
 - [x] Confirm the latest stable Angular and TypeScript on angular.dev, then `ng new` in `client/`: standalone, zoneless, strict, Less, Vitest. `app-new/` no longer exists, so there is nothing to delete
 - [x] Only the permitted packages: Angular, Angular CDK, NgRx SignalStore, RxJS. The maintainer approved three more: `bootstrap@3.4.1` and `font-awesome@4.7.0` (Less and fonts only), and the dev tooling of the Angular CLI's own scaffold (angular-eslint, eslint, typescript-eslint, Vitest, jsdom, Prettier, and `less` for the Less build)
@@ -15,7 +15,7 @@
 - [x] Shared widgets that output the Bootstrap 3 markup: navigation bar, modal, confirm prompt, toast messages, loading indicator, tooltip, dropdown
 - [x] Unit tests (Vitest, test-first) for the session store and the mapping. `npm test` in `client/`: 27 passed
 - [x] The Docker box and the E2E stack serve the new client beside the AngularJS client
-- [ ] CI runs `ng lint`, `ng test` and `ng build`, and runs the migrated inventory rows against the new client. The workflow is written but has not run on GitHub yet. The new-client run leaves out `--project=helpers` on purpose: the helper tests check `e2e/helpers/`, not a client, and already run once with Chromium on AngularJS
+- [x] CI runs `ng lint`, `ng test` and `ng build`, and runs the migrated inventory rows against the new client. The workflow is written but has not run on GitHub yet. The new-client run leaves out `--project=helpers` on purpose: the helper tests check `e2e/helpers/`, not a client, and already run once with Chromium on AngularJS. **Update by maintainer**: CI run passed while running `lint`, `test`, and `build`.
 - [x] The screenshot report in CI compares the new client: remove `SCREENSHOT_NEW_URL` from `.github/workflows/ci.yml` and the sentences about it from the CI section of `e2e/README.md`
 - [x] No component subscribes to an Observable
 - [x] Added by maintainer after review: two widgets beyond the seven listed, for parity with the AngularJS client: the footer bar (`shared/footer-bar`) and the working modal (`shared/modal/working-modal`)
@@ -31,7 +31,6 @@ Agent hand-off, 2026-12-15:
 - `E2E_CLIENT=angular E2E_ALL_ROWS=1` with the navigation and guard rows (NAV-01 to NAV-08, NAV-10, PROFILE-09, CREATE-12, EDIT-09, TIMES-11, ADDPICK-13, EDITPICK-09, ADDTRADE-09, USERS-12, USERS-13, PRO-07, PRO-08, ADMSTATS-07, ADMSTATS-08): 20 passed, 2 failed. NAV-06 needs the Admin Users screen (Phase 8) and NAV-08 needs the Depth Chart screen (Phase 6). No row is marked Migrated: Phase 5 marks the first.
 - `ng lint`, `ng test` (27 passed), and `ng build` pass in `client/`.
 - Open for Phase 5: the new client has no reCAPTCHA site key yet. The AngularJS client reads it from the generated `js/dev.js`. The "Invite A Friend" link does nothing until Phase 5 builds its dialog.
-
 
 Agent hand-off, ESLint rules:
 

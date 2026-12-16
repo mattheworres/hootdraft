@@ -3,7 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { SessionStore } from '../session/session.store';
 import { isUnauthorized } from './api-errors';
-import { DRAFT_PASSWORD_HEADER, DraftPasswordStorage } from './draft-password';
+import { DRAFT_PASSWORD_HEADER, DraftPasswordStore } from './draft-password';
 import { API_BASE } from './hootdraft-api';
 
 // A 401 from these answers the question asked (a wrong password, nobody logged in). It is not an ended session.
@@ -19,7 +19,7 @@ const apiHeaders: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
 
-  const draftPassword = inject(DraftPasswordStorage).password();
+  const draftPassword = inject(DraftPasswordStore).password();
   const setHeaders: Record<string, string> = { 'X-Requested-With': 'XMLHttpRequest' };
 
   if (draftPassword) {

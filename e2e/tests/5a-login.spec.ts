@@ -42,6 +42,19 @@ async function expectAnonymousNavigation(page: Page) {
   await expect(adminMenuButton(page)).toBeHidden();
 }
 
+/** A Commissioner opens `route`, their session is removed on the server, and they reload the page. */
+async function reloadAfterSessionEnds(
+  { page, context, setup }: { page: Page; context: BrowserContext; setup: ApiSetup },
+  route: string,
+) {
+  const commissioner = await setup.logInNewCommissioner(context);
+  await page.goto(route);
+  await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
+
+  await commissioner.api.post('logout');
+  await page.reload();
+}
+
 async function openInviteDialog(page: Page, context: BrowserContext, setup: ApiSetup) {
   const commissioner = await setup.logInNewCommissioner(context);
   await page.goto('/home');
@@ -343,12 +356,7 @@ test('NAV-07 a Commissioner whose session ended on the server gets the expired l
   setup,
 }) => {
   knownFailureOnAngularJs('W-48');
-  const commissioner = await setup.logInNewCommissioner(context);
-  await page.goto('/home');
-  await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
-
-  await commissioner.api.post('logout');
-  await page.reload();
+  await reloadAfterSessionEnds({ page, context, setup }, '/home');
 
   await expectToast(page, { message: EXPIRED_SESSION_TOAST });
   await expectAnonymousNavigation(page);
@@ -360,12 +368,7 @@ test('NAV-11 a Commissioner whose session ended on the server gets the expired l
   context,
   setup,
 }) => {
-  const commissioner = await setup.logInNewCommissioner(context);
-  await page.goto('/profile');
-  await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
-
-  await commissioner.api.post('logout');
-  await page.reload();
+  await reloadAfterSessionEnds({ page, context, setup }, '/profile');
 
   await expectToast(page, { message: EXPIRED_SESSION_TOAST });
   await expectLoginRoute(page);

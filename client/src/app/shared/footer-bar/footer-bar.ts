@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { CurrentUrl } from '../current-url';
 
 @Component({
@@ -28,10 +29,18 @@ import { CurrentUrl } from '../current-url';
 })
 export class FooterBar {
   private readonly currentUrl = inject(CurrentUrl);
+  private readonly router = inject(Router);
 
   protected readonly year = new Date().getFullYear();
-  /** The Draft Board and the Depth Chart use the whole screen */
-  protected readonly hidden = computed(() =>
-    /\/(board|depth_chart)(\?|$)/.test(this.currentUrl.url()),
-  );
+  protected readonly hidden = computed(() => {
+    // The router state is not a signal, and it changes with the URL
+    this.currentUrl.url();
+    let route = this.router.routerState.snapshot.root;
+
+    while (route.firstChild) {
+      route = route.firstChild;
+    }
+
+    return route.data['usesWholeScreen'] === true;
+  });
 }

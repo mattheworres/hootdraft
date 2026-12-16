@@ -71,7 +71,7 @@ export interface PickEntryState {
 }
 
 /** One position of a Manager's Depth Chart. The position with a null ID holds the Picks without a position. */
-export interface DepthChartSlot {
+export interface ManagerDepthChartPosition {
   positionId: DepthChartPositionId | null;
   position: string;
   slots: number | null;

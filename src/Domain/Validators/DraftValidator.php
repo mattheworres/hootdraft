@@ -11,7 +11,6 @@ use HootDraft\Domain\Repositories\ManagerRepository;
 use HootDraft\Domain\Services\DraftService;
 use HootDraft\Security\CurrentUser;
 use HootDraft\Security\User;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 
 class DraftValidator {
@@ -23,14 +22,13 @@ class DraftValidator {
     private DepthChartPositionRepository $depthChartPositions,
     private DepthChartPositionValidator $depthChartValidator,
     private CurrentUser $currentUser,
-    #[Autowire('%hootdraft.draft_password_header%')] private string $draftPasswordHeader,
   ) {
   }
 
   public function DraftViewAccess($draft_id, Request $request): DraftViewAccess {
     $draft = $this->draftRepository->Load($draft_id);
     $current_user = $this->currentUser->get();
-    $draft_password = (string) $request->headers->get($this->draftPasswordHeader, '');
+    $draft_password = (string) $request->headers->get(Draft::PASSWORD_HEADER, '');
 
     if ($current_user != null && ($draft->commish_id == $current_user->getId() || $current_user->isAdmin())) {
       return DraftViewAccess::Open;
