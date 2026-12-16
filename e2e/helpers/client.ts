@@ -4,7 +4,7 @@ import { STACK_URL } from './stack';
 /** The two clients that the suite can run against. `E2E_CLIENT` selects one. */
 export const CLIENTS = {
   angularjs: { baseURL: STACK_URL },
-  // Phase 4 of AngularRewrite.md serves the new client next to the AngularJS client. Until then nothing listens here.
+  // The build of client/, which the stack serves next to the AngularJS client (docker/nginx/client.conf)
   angular: { baseURL: 'http://localhost:8101' },
 } as const;
 

@@ -1,0 +1,96 @@
+<nav class="navbar navbar-default" role="navigation">
+  <div class="navbar-header">
+    <button
+      type="button"
+      class="navbar-toggle"
+      [class.collapsed]="collapsed()"
+      [attr.aria-expanded]="!collapsed()"
+      (click)="toggleMenu()"
+    >
+      <span class="sr-only">Toggle navigation</span>
+      <span class="icon-bar"></span>
+      <span class="icon-bar"></span>
+      <span class="icon-bar"></span>
+    </button>
+    <a class="navbar-brand main-brand" routerLink="/home" (click)="closeMenu()">
+      <span class="hidden-sm hidden-md hidden-lg">HOOT DRAFT</span>
+      <img class="hidden-xs" src="images/text_logo.png" alt="Hoot Draft" />
+    </a>
+  </div>
+  <div class="collapse navbar-collapse" [class.in]="!collapsed()">
+    <ul class="nav navbar-nav">
+      @if (session.loggedIn()) {
+        <li>
+          <a routerLink="/commish/draft/create" (click)="closeMenu()">
+            <i class="fa fa-plus"></i>&nbsp;&nbsp; New League
+          </a>
+        </li>
+        <li>
+          <a href="#" (click)="inviteFriend($event)">
+            <i class="fa fa-envelope-o"></i>
+            &nbsp;Invite A Friend
+          </a>
+        </li>
+        @if (session.user()?.isAdmin) {
+          <li class="dropdown" hdDropdown>
+            <a href="#" id="adminDropdown" class="dropdown-toggle" hdDropdownToggle role="button">
+              <i class="fa fa-unlock"></i>&nbsp;&nbsp; Admin Stuff
+              <span class="caret"></span>
+            </a>
+            <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+              <li>
+                <a routerLink="/admin/users" hdDropdownItem (click)="closeMenu()">
+                  <i class="fa fa-users"></i>
+                  &nbsp;Users
+                </a>
+              </li>
+              <li>
+                <a routerLink="/admin/proplayers" hdDropdownItem (click)="closeMenu()">
+                  <i class="fa fa-cog"></i>
+                  &nbsp;Player Data
+                </a>
+              </li>
+              <li>
+                <a routerLink="/admin/stats" hdDropdownItem (click)="closeMenu()">
+                  <i class="fa fa-bar-chart"></i>
+                  &nbsp;Draft Stats
+                </a>
+              </li>
+            </ul>
+          </li>
+        }
+      }
+    </ul>
+
+    <ul class="nav navbar-nav navbar-right navbar-form">
+      @if (session.loggedIn()) {
+        <li>
+          <a
+            class="btn btn-primary"
+            role="button"
+            href="#"
+            (click)="$event.preventDefault(); logOut()"
+          >
+            Log Out&nbsp;
+            <i class="fa fa-sign-out"></i>
+          </a>
+        </li>
+      } @else {
+        <li>
+          <a class="btn btn-primary" role="button" routerLink="/login" (click)="closeMenu()">
+            Commissioner Login&nbsp;
+            <i class="fa fa-sign-in"></i>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (session.user(); as user) {
+      <p class="navbar-text navbar-right hidden-sm">
+        <strong
+          ><a routerLink="/profile" (click)="closeMenu()">{{ user.name }}</a></strong
+        >
+        logged in
+      </p>
+    }
+  </div>
+</nav>

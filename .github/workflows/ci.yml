@@ -94,10 +94,46 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The new Angular client in client/ (AngularRewrite.md, Phase 4 on). The E2E stack serves its build on port 8101.
+  new-client:
+    name: Lint, test, and build the new client
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install the packages
+        run: npm ci
+
+      - name: Lint
+        run: npx ng lint
+
+      - name: Unit tests
+        run: npx ng test --watch=false
+
+      - name: Build
+        run: npx ng build
+
+      - name: Keep the built client
+        uses: actions/upload-artifact@v6
+        with:
+          name: new-client
+          path: client/dist/browser/
+          if-no-files-found: error
+          retention-days: 1
+
   e2e:
     # A static name: GitHub appends the matrix value itself, and shows an unexpanded expression when the job is skipped
     name: E2E
-    needs: [check, client]
+    needs: [check, client, new-client]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -128,6 +164,12 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: client
+
+      - name: Get the built new client
+        uses: actions/download-artifact@v8
+        with:
+          name: new-client
+          path: client/dist/browser
 
       - name: Restore the PHP packages
         uses: actions/cache@v5
@@ -191,6 +233,15 @@ jobs:
           E2E_PROGRESS_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: npx playwright test --shard=${{ matrix.shard }}/$SHARD_TOTAL --project=${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--project=helpers' || '' }}
 
+      # The inventory rows that Phases 5 to 8 migrated (the Migrated column of docs/flow-inventory.md), on the new
+      # client. It runs after a failed run on AngularJS too, so that one push shows both results.
+      - name: Run the migrated rows on the new client
+        if: ${{ !cancelled() }}
+        working-directory: e2e
+        env:
+          E2E_CLIENT: angular
+        run: npx playwright test --shard=${{ matrix.shard }}/$SHARD_TOTAL --project=${{ matrix.browser }} --pass-with-no-tests
+
       - name: Keep the report of a failed run
         id: report
         if: failure()
@@ -200,6 +251,8 @@ jobs:
           path: |
             e2e/playwright-report/
             e2e/test-results/
+            e2e/playwright-report-angular/
+            e2e/test-results-angular/
           retention-days: ${{ env.REPORT_RETENTION_DAYS }}
 
       - name: Link the report in the run summary
@@ -215,9 +268,6 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         working-directory: e2e
-        env:
-          # There is no new client before Phase 4 of AngularRewrite.md, so AngularJS is on both sides
-          SCREENSHOT_NEW_URL: http://localhost:8100
         run: npm run screenshots
 
       - name: Keep the screenshot report

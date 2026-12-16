@@ -337,13 +337,31 @@ test('NAV-06 a Commissioner whom an Admin disabled gets the expired login toast'
   await expectAnonymousNavigation(page);
 });
 
-test('NAV-07 a Commissioner whose session ended on the server gets the expired login toast after a reload', async ({
+test('NAV-07 a Commissioner whose session ended on the server gets the expired login toast on a public screen and stays', async ({
+  page,
+  context,
+  setup,
+}) => {
+  knownFailureOnAngularJs('W-48');
+  const commissioner = await setup.logInNewCommissioner(context);
+  await page.goto('/home');
+  await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
+
+  await commissioner.api.post('logout');
+  await page.reload();
+
+  await expectToast(page, { message: EXPIRED_SESSION_TOAST });
+  await expectAnonymousNavigation(page);
+  await expect(page).toHaveURL('/home');
+});
+
+test('NAV-11 a Commissioner whose session ended on the server gets the expired login toast on a screen that needs a login and goes to /login', async ({
   page,
   context,
   setup,
 }) => {
   const commissioner = await setup.logInNewCommissioner(context);
-  await page.goto('/home');
+  await page.goto('/profile');
   await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
 
   await commissioner.api.post('logout');

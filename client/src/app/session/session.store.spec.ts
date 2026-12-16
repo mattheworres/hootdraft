@@ -1,0 +1,204 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { provideRouter, Router } from '@angular/router';
+import { apiInterceptors } from '../api/api-interceptors';
+import { HootDraftApi } from '../api/hootdraft-api';
+import { ToastStore } from '../shared/toast/toast.store';
+import { SessionStore } from './session.store';
+
+@Component({ template: '' })
+class Blank {}
+
+function setUp() {
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(withInterceptors(apiInterceptors)),
+      provideHttpClientTesting(),
+      provideRouter([
+        { path: 'login', component: Blank },
+        { path: 'home', component: Blank },
+        { path: 'profile', component: Blank, data: { requiresLogin: true } },
+      ]),
+    ],
+  });
+
+  return {
+    session: TestBed.inject(SessionStore),
+    http: TestBed.inject(HttpTestingController),
+    toasts: TestBed.inject(ToastStore),
+    router: TestBed.inject(Router),
+  };
+}
+
+const unauthorized = { status: 401, statusText: 'Unauthorized' };
+const ann = { success: true, errors: [], name: 'Ann', is_admin: false, roles: ['ROLE_COMMISH'] };
+
+const EXPIRED = 'Your login has expired. You must log back in if you wish to continue.';
+
+/** A tab that had a login session, then reloads: a new client with the same sessionStorage. */
+async function reloadedLoggedInTab() {
+  const before = setUp();
+  const checked = before.session.checkSession();
+  before.http.expectOne('api/me').flush(ann);
+  await checked;
+  TestBed.resetTestingModule();
+
+  return setUp();
+}
+
+type Tab = Awaited<ReturnType<typeof reloadedLoggedInTab>>;
+
+/** The check on start finds the session gone: NAV-07 and NAV-11. */
+async function sessionEndsOnStart({ session, http }: Tab) {
+  const checked = session.checkSession();
+  http.expectOne('api/me').flush({ success: false, error: 'Unauthorized' }, unauthorized);
+  await checked;
+}
+
+/** Another request finds the session gone, for example after an Admin disabled the user: NAV-06. */
+async function sessionEndsOnRequest({ http }: Tab) {
+  const profile = firstValueFrom(TestBed.inject(HootDraftApi).profile()).catch(() => 'refused');
+  http
+    .expectOne('api/commish/profile')
+    .flush({ success: false, error: 'Unauthorized' }, unauthorized);
+
+  expect(await profile).toBe('refused');
+}
+
+afterEach(() => sessionStorage.clear());
+
+describe('SessionStore', () => {
+  it('asks /me on start and picks up the user of the session cookie', async () => {
+    const { session, http } = setUp();
+
+    const checked = session.checkSession();
+    http.expectOne('api/me').flush(ann);
+    await checked;
+
+    expect(session.user()).toEqual({ name: 'Ann', isAdmin: false });
+    expect(session.loggedIn()).toBe(true);
+  });
+
+  it('treats a 401 from /me as nobody logged in, without a toast', async () => {
+    const { session, http, toasts } = setUp();
+
+    const checked = session.checkSession();
+    http.expectOne('api/me').flush({ success: false, error: 'Unauthorized' }, unauthorized);
+    await checked;
+
+    expect(session.loggedIn()).toBe(false);
+    expect(toasts.toasts()).toEqual([]);
+  });
+
+  it('lets a guard wait until the check on start has an answer', async () => {
+    const { session, http } = setUp();
+    let answered = false;
+
+    void session.checkSession();
+    const waiting = session.sessionChecked().then(() => (answered = true));
+    await Promise.resolve();
+    expect(answered).toBe(false);
+
+    http.expectOne('api/me').flush(ann);
+    await waiting;
+    expect(answered).toBe(true);
+  });
+
+  it('shows the user of a reloaded tab before /me answers', async () => {
+    const { session } = await reloadedLoggedInTab();
+
+    expect(session.user()).toEqual({ name: 'Ann', isAdmin: false });
+  });
+
+  describe.each([
+    ['the check on start', sessionEndsOnStart],
+    ['another request', sessionEndsOnRequest],
+  ])('when %s finds that the session ended', (_name, endSession) => {
+    it('says so and goes to /login from /profile, a screen that needs a login (NAV-06, NAV-11)', async () => {
+      const tab = await reloadedLoggedInTab();
+      await tab.router.navigateByUrl('/profile');
+
+      await endSession(tab);
+
+      expect(tab.session.loggedIn()).toBe(false);
+      expect(tab.toasts.toasts()).toEqual([
+        expect.objectContaining({ type: 'info', message: EXPIRED }),
+      ]);
+      await vi.waitFor(() => expect(tab.router.url).toBe('/login'));
+    });
+
+    it('says so and stays on /home, a public screen (NAV-07, W-48)', async () => {
+      const tab = await reloadedLoggedInTab();
+      await tab.router.navigateByUrl('/home');
+
+      await endSession(tab);
+
+      expect(tab.session.loggedIn()).toBe(false);
+      expect(tab.toasts.toasts()).toEqual([
+        expect.objectContaining({ type: 'info', message: EXPIRED }),
+      ]);
+      expect(tab.router.url).toBe('/home');
+    });
+  });
+
+  it('logs in with an email and a password', async () => {
+    const { session, http } = setUp();
+
+    const loggingIn = session.logIn({ email: 'ann@example.com', password: 'a-password' });
+    const request = http.expectOne('api/login');
+    expect(request.request.body).toEqual({ _email: 'ann@example.com', _password: 'a-password' });
+    request.flush({ success: true, errors: [], name: 'Ann', is_admin: true });
+
+    expect(await loggingIn).toEqual({ loggedIn: true });
+    expect(session.user()).toEqual({ name: 'Ann', isAdmin: true });
+  });
+
+  it('gives the reason of a refused login and stays logged out', async () => {
+    const { session, http } = setUp();
+
+    const loggingIn = session.logIn({ email: 'ann@example.com', password: 'wrong-password' });
+    http
+      .expectOne('api/login')
+      .flush(
+        { success: false, errors: ['Invalid credentials.'] },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+    expect(await loggingIn).toEqual({ loggedIn: false, message: 'Invalid credentials.' });
+    expect(session.loggedIn()).toBe(false);
+  });
+
+  it('logs out: ends the session on the server, says so, and goes to /home (NAV-04)', async () => {
+    const { session, http, toasts, router } = await reloadedLoggedInTab();
+
+    session.logOut();
+    http
+      .expectOne({ method: 'POST', url: 'api/logout' })
+      .flush(null, { status: 500, statusText: 'Server Error' });
+
+    expect(session.loggedIn()).toBe(false);
+    expect(toasts.toasts()).toEqual([
+      expect.objectContaining({ type: 'info', message: 'Logged Out' }),
+    ]);
+    expect(toasts.toasts()[0].title).toBeUndefined();
+    await vi.waitFor(() => expect(router.url).toBe('/home'));
+
+    TestBed.resetTestingModule();
+    expect(setUp().session.loggedIn()).toBe(false);
+  });
+
+  it('does not take a 401 from the login itself as an ended session', async () => {
+    const { session, http, toasts } = await reloadedLoggedInTab();
+
+    const loggingIn = session.logIn({ email: 'ann@example.com', password: 'a-password' });
+    http
+      .expectOne('api/login')
+      .flush({ success: false, errors: ['Invalid credentials.'] }, unauthorized);
+    await loggingIn;
+
+    expect(toasts.toasts()).toEqual([]);
+  });
+});

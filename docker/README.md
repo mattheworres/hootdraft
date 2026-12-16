@@ -11,6 +11,7 @@ docker compose down            # stop (add -v to also wipe the database)
 | What | Where |
 | --- | --- |
 | Site | http://localhost:8000 |
+| New Angular client (`client/`) | http://localhost:8001. Build it first: `npm ci`, then `npm run build` in `client/`. See `client/README.md` |
 | MariaDB from host | `127.0.0.1:3307`, db `hootdraft`; user `hootdraft` (app) or `root` (admin), passwords in `docker/.env` |
 | MariaDB from PHP container | host `db`, port `3306`. `docker/.env` sets `DB_*` so the app and Phinx use it automatically |
 | Email inbox (Mailpit) | http://localhost:8025. The `php` container sends all mail to `mailpit:1025` (set in `docker-compose.yml`, so no `.env` changes needed) |
@@ -41,3 +42,5 @@ Whitelist: only these are reachable, everything else (source, `vendor/`, `.env*`
 - `/css`, `/js`, `/fonts`, `/images`, `favicon.ico` -> the file, or a real 404
 - everything else -> `index.html` (AngularJS routing)
 - dotfiles are always denied
+
+`docker/nginx/client.conf` serves the new Angular client on port 8001 the same way: `/api/*` goes to the same API, `/images` and `favicon.ico` come from the repo root, the built files come from `client/dist/browser/`, and everything else gets its `index.html`.

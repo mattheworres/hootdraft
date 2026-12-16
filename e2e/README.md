@@ -9,10 +9,12 @@ The suite runs against its own Docker Compose project, `hootdraft-e2e`. It has i
 | What | Where |
 | --- | --- |
 | Client and API | `http://localhost:8100` |
+| New client (`client/`) and API | `http://localhost:8101` |
 | Email inbox (Mailpit) | `http://localhost:8125` |
 | MariaDB | `127.0.0.1:3407`, database `hootdraft_e2e`. The passwords are in `stack/e2e.env` |
 
 1. Build the AngularJS client at the repo root, as for the developer box: `yarn install`, then `npx gulp build`. The stack serves the same build. Build before you start the stack for the first time.
+   Build the new client in `client/` too: `npm ci`, then `npm run build`. The stack serves `client/dist/browser/`.
 2. Install the PHP packages, if the developer box did not: `docker compose exec php composer install`.
 3. In `e2e/`, install the packages and the browsers:
 
@@ -73,11 +75,21 @@ The `E2E_CLIENT` environment variable selects the client under test:
 | Value | Client | Base URL |
 | --- | --- | --- |
 | `angularjs` (default) | `app/` | `http://localhost:8100` |
-| `angular` | `client/` | `http://localhost:8101`. Phase 4 serves the new client here |
+| `angular` | `client/` | `http://localhost:8101` |
 
 ```sh
 E2E_CLIENT=angular npm test
 ```
+
+On the new client, the suite runs only the rows with a value in the "Migrated" column of `docs/flow-inventory.md` (`helpers/migrated-rows.ts`). Before the first migrated row, it runs no test: add `--pass-with-no-tests`. To run a row before you mark it, turn the list off with `E2E_ALL_ROWS=1`, then filter as usual:
+
+```sh
+E2E_CLIENT=angular E2E_ALL_ROWS=1 npx playwright test --project=chromium -g LOGIN-02
+```
+
+The run on the new client keeps its results in `test-results-angular/` and its report in `playwright-report-angular/`, so it does not replace the results of the run on AngularJS.
+
+After you change the new client, build it again in `client/` (`npm run build`). The stack serves the new build at once.
 
 ## Helpers
 
@@ -290,7 +302,7 @@ npm run screenshots -- -g Login    # the screens whose name matches
 | `SCREENSHOT_OLD_URL` | Old client | `http://localhost:8100` |
 | `SCREENSHOT_NEW_URL` | New client | `http://localhost:8101` |
 
-There is no new client before Phase 4. To try the tool now, put the AngularJS client on both sides. Each screen then shows 0%:
+Build the new client before you run the tool (see [Start the stack](#start-the-stack)). To check a new entry, put the AngularJS client on both sides. Each screen then shows 0%:
 
 ```sh
 SCREENSHOT_NEW_URL=http://localhost:8100 npm run screenshots
@@ -342,9 +354,9 @@ After you add a screen, run it with the AngularJS client on both sides. If it do
 
 `.github/workflows/ci.yml` runs `composer check` in the developer box, then this suite. A push runs Chromium. A pull request runs Chromium, Firefox, WebKit, and Edge. Each browser runs in two shards (`--shard=1/2` and `--shard=2/2`), each in its own job. A failed shard keeps its report as an artifact.
 
-On a pull request, the first Chromium shard also makes the [screenshot report](#screenshot-report). It uploads the report as the `screenshot-report` zip file and links it from the run summary and from a pull request comment, which each push updates. A failed capture does not fail the job. Until Phase 4, CI puts the AngularJS client on both sides. Phase 4 removes `SCREENSHOT_NEW_URL` from `.github/workflows/ci.yml`.
+On a pull request, the first Chromium shard also makes the [screenshot report](#screenshot-report). It uploads the report as the `screenshot-report` zip file and links it from the run summary and from a pull request comment, which each push updates. A failed capture does not fail the job.
 
-One job builds the AngularJS client, and each shard downloads that build. `vendor/` is cached by the hash of `composer.lock`, and the yarn and npm downloads are cached by their lock files. The layers of the PHP image are cached by the hash of its Dockerfile. `composer check` writes that cache, and the shards read it. Each shard starts the E2E stack in the background while its browser installs.
+One job builds the AngularJS client. Another job runs `ng lint`, `ng test`, and `ng build` for the new client in `client/`. Each shard downloads both builds. After the suite on AngularJS, each shard runs the migrated rows on the new client in the same browser (see [Select the client](#select-the-client)). `vendor/` is cached by the hash of `composer.lock`, and the yarn and npm downloads are cached by their lock files. The layers of the PHP image are cached by the hash of its Dockerfile. `composer check` writes that cache, and the shards read it. Each shard starts the E2E stack in the background while its browser installs.
 
 While a shard runs, its check "E2E progress (browser, shard/2)" shows the tests done, the total of that shard, and the failures, for example "120/183 · 2 failed". `reporters/github-progress.ts` adds this check and updates it every 15 seconds. It needs the job permission `checks: write`. Without the `E2E_PROGRESS_CHECK` and `E2E_PROGRESS_SHA` variables, for example on a local run, it does nothing. A pull request from a fork gets a read-only token, so its runs show no progress check.
 

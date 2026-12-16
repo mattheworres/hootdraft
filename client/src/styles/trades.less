@@ -1,0 +1,34 @@
+div.panel-body.trades-panel {
+  h3 {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  h4 {
+    margin-top: 5px;
+    margin-bottom: 0;
+  }
+
+  div.manager-selection {
+    width: 100%;
+
+    button {
+      width: 100%;
+    }
+
+    ul.dropdown-menu li a {
+      &.disabled {
+        color: grey;
+        cursor: not-allowed;
+        text-decoration: line-through;
+        &:hover, &:focus {
+          background-color: none;
+        }
+      }
+
+      &.selected {
+        font-weight: bold;
+      }
+    }
+  }
+}
