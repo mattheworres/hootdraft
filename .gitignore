@@ -7,8 +7,8 @@ bower_components
 node_modules
 css/*
 js/*
-fonts
-index.html
+/fonts
+/index.html
 phinx.yml
 phinx.yml.local
 deploy.php

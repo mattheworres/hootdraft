@@ -20,7 +20,7 @@ _Avoid_: Team, owner, drafter
 
 **Pro Player**:
 A real-world professional athlete in the searchable player list. The Commissioner searches it while entering a Pick, and the match is only a suggestion.
-_Avoid_: Player
+_Avoid_: Player (except the old UI's "Player Data" screen, and the player of a Selected Pick, who need not be a Pro Player)
 
 ### Accounts
 
@@ -69,6 +69,10 @@ _Avoid_: Pick order
 **Draft Password**:
 An optional password that the Commissioner sets on a Draft. A viewer must enter it before they can see the Draft.
 _Avoid_: Passcode, PIN, key
+
+**Locked**:
+A Draft with a Draft Password, for a viewer who has not entered it and is neither its Commissioner nor an Admin. The viewer sees only its name and its Commissioner.
+_Avoid_: Private
 
 **Draft Board**:
 The grid that shows every Pick of a Draft, with one row for each Round.

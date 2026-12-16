@@ -1,0 +1,39 @@
+import type { UserId } from './ids';
+
+export interface SessionUser {
+  name: string;
+  isAdmin: boolean;
+}
+
+export interface Commissioner {
+  id: UserId;
+  name: string;
+}
+
+export interface UserProfile {
+  id: UserId;
+  email: string;
+  name: string;
+}
+
+/** A user as an Admin sees them. */
+export interface User {
+  id: UserId;
+  name: string;
+  email: string;
+  enabled: boolean;
+  emailVerified: boolean;
+  roles: string[];
+  creationTime: Date;
+}
+
+export interface Credentials {
+  email: string;
+  password: string;
+}
+
+/** An account's email and the key of an emailed link: an Email Verification Key or a Reset Key. */
+export interface EmailedKey {
+  email: string;
+  key: string;
+}

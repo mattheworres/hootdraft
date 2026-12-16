@@ -28,8 +28,6 @@ use Symfony\Component\HttpFoundation\Request;
 
 class DraftValidatorTest extends TestCase
 {
-  private const HEADER = 'X-Test-Password';
-
   private DraftRepository&Stub $repository;
   private CurrentUser $currentUser;
   private DraftValidator $sut;
@@ -48,7 +46,7 @@ class DraftValidatorTest extends TestCase
     $positions ??= $this->createStub(DepthChartPositionRepository::class);
     $service = new DraftService($data, $repository, $this->createStub(DepthChartPositionRepository::class), $managers, $this->createStub(RoundTimeRepository::class), $this->createStub(PickRepository::class), $this->createStub(TransactionService::class), $this->createStub(TradeRepository::class), $this->createStub(DraftStatsRepository::class), $this->createStub(LoggerInterface::class));
 
-    return new DraftValidator($repository, $data, $service, $managers, $positions, new DepthChartPositionValidator($data), $currentUser, self::HEADER);
+    return new DraftValidator($repository, $data, $service, $managers, $positions, new DepthChartPositionValidator($data), $currentUser);
   }
 
   private function draft(array $props = []): Draft
@@ -85,7 +83,7 @@ class DraftValidatorTest extends TestCase
     $sut = $this->validator($repository, $data, $currentUser);
     $request = new Request();
     if ($password !== null) {
-      $request->headers->set(self::HEADER, $password);
+      $request->headers->set(Draft::PASSWORD_HEADER, $password);
     }
 
     return $sut->DraftViewAccess(5, $request);

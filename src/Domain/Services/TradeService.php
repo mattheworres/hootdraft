@@ -100,6 +100,7 @@ class TradeService {
 
         return $trade;
       });
+      $response->trade->trade_time = $this->timeFormatter->MarkAsUtc($response->trade->trade_time);
     });
   }
 

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** completed
 
 **Note:** This ticket is split. Do the work in the sub-tickets. This ticket holds the rules that they share, and it is complete when each sub-ticket is complete.
 

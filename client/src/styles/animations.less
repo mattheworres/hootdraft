@@ -1,0 +1,30 @@
+// The part of animate.less 2.2.0 (https://github.com/machito/animate.less) that the styles use: its global body rule
+// and the bounceInDown animation of drafts.less. It replaces the import of the whole library, a bower package.
+
+body {
+  -webkit-backface-visibility: hidden;
+}
+
+@keyframes bounceInDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-2000px);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateY(30px);
+  }
+
+  80% {
+    transform: translateY(-10px);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.bounceInDown {
+  animation-name: bounceInDown;
+}

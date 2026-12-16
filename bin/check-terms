@@ -14,10 +14,10 @@
 
 const ROOT = __DIR__ . '/..';
 // app/ (the AngularJS client) is not scanned: it is being replaced, not updated.
-const SCANNED_DIRS = ['src', 'tests', 'templates', 'config', 'db', 'bin', 'e2e'];
+const SCANNED_DIRS = ['src', 'tests', 'templates', 'config', 'db', 'bin', 'e2e', 'client'];
 const SCANNED_EXTENSIONS = ['php', 'html', 'yaml', 'yml', 'sql', 'twig', 'ts'];
 const SKIPPED_FILES = ['bin/check-terms', 'config/reference.php'];
-const SKIPPED_DIR_NAMES = ['node_modules', 'playwright-report', 'test-results'];
+const SKIPPED_DIR_NAMES = ['node_modules', 'playwright-report', 'test-results', 'playwright-report-angular', 'test-results-angular', 'dist', '.angular'];
 const ALLOW_FILE = __DIR__ . '/check-terms.allow';
 
 /**

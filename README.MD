@@ -64,6 +64,8 @@ I was thinking you'd say that...
 
 See [Installation instructions](https://github.com/mattheworres/hootdraft/wiki/Installing-PHP-Draft) for detailed installation instructions.
 
+To run HootDraft on your machine for development, see [DEVELOPMENT.md](DEVELOPMENT.md).
+
 ## Feature Requests
 
 Check out our [FeatHub](http://feathub.com/mattheworres/phpdraft) page some possible future features, or sign in with your **Github** to add your own:

@@ -3,6 +3,7 @@ import { LoggedInUser } from '../helpers/api';
 import { clientUnderTest, knownFailureOnAngularJs } from '../helpers/client';
 import { failApiRequest } from '../helpers/intercept';
 import { readEmailVerificationKey, readResetKey } from '../helpers/mailpit';
+import { migratedRowIds, migratedRowsGrep } from '../helpers/migrated-rows';
 import { API_URL, STACK_URL } from '../helpers/stack';
 import { expect, test } from '../helpers/test';
 import {
@@ -227,6 +228,40 @@ test.describe('Known failure mark', () => {
     knownFailureOnAngularJs('W-00');
 
     expect('the AngularJS result').toBe('the correct result');
+  });
+});
+
+test.describe('Migrated rows', () => {
+  const inventory = [
+    '| ID | Route | Viewer | Starting state | Steps | Expected result | Test file | Passes on AngularJS | Migrated | Known defect |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| LOGIN-01 | `/login` | anonymous | None | Open. | Heading. | `e2e/tests/5a-login.spec.ts` | Yes | Yes |  |',
+    '| LOGIN-02 | `/login` | anonymous | None | Log in. | Toast. | `e2e/tests/5a-login.spec.ts` | Yes |  |  |',
+    '| LOGIN-10 | `/login` | anonymous | None | Type. | Message. | `e2e/tests/5a-login.spec.ts` | No | No | W-35 |',
+    '| NAV-01 | All | anonymous | None | Open. | Links. | `e2e/tests/5a-login.spec.ts` | Yes | Yes |  |',
+    '',
+    '| Item | What happens today | Rows | Proposal | Decision |',
+    '| --- | --- | --- | --- | --- |',
+    '| W-01 | No guards. | PROFILE-09 | Fix. | yes |',
+  ].join('\n');
+
+  test('lists the rows with a value in the Migrated column', () => {
+    expect(migratedRowIds(inventory)).toEqual(['LOGIN-01', 'NAV-01']);
+  });
+
+  test('matches the tests of those rows only', () => {
+    const grep = migratedRowsGrep(inventory);
+
+    expect(grep.test('LOGIN-01 the login screen shows its heading')).toBe(true);
+    expect(grep.test('NAV-01 the navigation of an anonymous viewer')).toBe(true);
+    expect(grep.test('LOGIN-02 an Enabled, Email Verified user logs in')).toBe(false);
+    expect(grep.test('LOGIN-10 the password messages')).toBe(false);
+  });
+
+  test('matches no test before a row is migrated', () => {
+    const grep = migratedRowsGrep(inventory.replace(/ Yes \| Yes \|/g, ' Yes |  |'));
+
+    expect(grep.test('LOGIN-01 the login screen shows its heading')).toBe(false);
   });
 });
 

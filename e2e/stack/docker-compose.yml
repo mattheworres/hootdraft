@@ -9,6 +9,7 @@ services:
     image: nginx:stable-alpine
     ports:
       - "127.0.0.1:8100:80"
+      - "127.0.0.1:8101:81" # the new Angular client, see docker/nginx/client.conf
     volumes:
       - ../..:/var/www/html:ro
       # Directories, not single files: a file that git or an editor replaces on disk vanishes from a single-file mount.

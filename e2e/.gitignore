@@ -4,3 +4,5 @@ playwright-report/
 blob-report/
 screenshot-report/
 screenshot-results/
+test-results-angular/
+playwright-report-angular/

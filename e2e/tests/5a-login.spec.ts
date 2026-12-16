@@ -42,6 +42,19 @@ async function expectAnonymousNavigation(page: Page) {
   await expect(adminMenuButton(page)).toBeHidden();
 }
 
+/** A Commissioner opens `route`, their session is removed on the server, and they reload the page. */
+async function reloadAfterSessionEnds(
+  { page, context, setup }: { page: Page; context: BrowserContext; setup: ApiSetup },
+  route: string,
+) {
+  const commissioner = await setup.logInNewCommissioner(context);
+  await page.goto(route);
+  await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
+
+  await commissioner.api.post('logout');
+  await page.reload();
+}
+
 async function openInviteDialog(page: Page, context: BrowserContext, setup: ApiSetup) {
   const commissioner = await setup.logInNewCommissioner(context);
   await page.goto('/home');
@@ -337,17 +350,25 @@ test('NAV-06 a Commissioner whom an Admin disabled gets the expired login toast'
   await expectAnonymousNavigation(page);
 });
 
-test('NAV-07 a Commissioner whose session ended on the server gets the expired login toast after a reload', async ({
+test('NAV-07 a Commissioner whose session ended on the server gets the expired login toast on a public screen and stays', async ({
   page,
   context,
   setup,
 }) => {
-  const commissioner = await setup.logInNewCommissioner(context);
-  await page.goto('/home');
-  await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
+  knownFailureOnAngularJs('W-48');
+  await reloadAfterSessionEnds({ page, context, setup }, '/home');
 
-  await commissioner.api.post('logout');
-  await page.reload();
+  await expectToast(page, { message: EXPIRED_SESSION_TOAST });
+  await expectAnonymousNavigation(page);
+  await expect(page).toHaveURL('/home');
+});
+
+test('NAV-11 a Commissioner whose session ended on the server gets the expired login toast on a screen that needs a login and goes to /login', async ({
+  page,
+  context,
+  setup,
+}) => {
+  await reloadAfterSessionEnds({ page, context, setup }, '/profile');
 
   await expectToast(page, { message: EXPIRED_SESSION_TOAST });
   await expectLoginRoute(page);

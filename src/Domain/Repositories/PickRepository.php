@@ -27,6 +27,9 @@ class PickRepository {
       throw new \Exception("Unable to save pick #$pick->player_pick.");
     }
 
+    // Load() worked it out before the player was filled in
+    $pick->selected = $pick->HasBeenSelected();
+
     return $pick;
   }
 

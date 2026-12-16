@@ -57,7 +57,7 @@ All of it comes from the Angular CLI: the TypeScript and Angular compilers, esbu
 
 ### 2.4 Process
 
-1. **Layout.** `app/` (AngularJS, untouched except for `data-testid` attributes), `client/` (new), `e2e/`. Delete `app-new/`.
+1. **Layout.** `app/` (AngularJS, untouched except for `data-testid` attributes), `client/` (new), `e2e/`.
 2. **CI.** GitHub Actions starts the Docker box and runs `composer check`, the client lint and unit tests, and the E2E suite.
 3. **CI gate.** On each run, the full suite must pass on the AngularJS client, and the tests for inventory rows marked as migrated must pass on the new client.
 4. **Pull requests.** One for each route group. Merge when CI passes. The new client merges into `develop` during the work but is not served to users until cutover.
@@ -81,7 +81,7 @@ Each phase has an issue file with the same number in `.scratch/angular-rewrite/i
 6. **Draft store and public Draft screens.** The draft store with the draft updates seam and polling. Draft index (three statuses), Draft Board with the flip clock wrapper, Picks by Round and by Manager, search, Draft Stats, Trades, Depth Chart, the Draft Password prompt. This is the highest-risk phase.
 7. **Commissioner screens.** Create and edit a Draft, Managers (add, add many, reorder, delete), Round Times, add and edit Picks with the Pro Player search, add a Trade, Draft status changes.
 8. **Admin screens.** Users, Pro Player upload, regenerate Draft Stats.
-9. **Cutover.** Delete `app/`, `app-new/`, gulp, Babel, webpack, and the old packages. Point nginx, the Docker box, and the Deployer tasks (`deploy/`) at the new build output. The E2E suite targets one client. Compare the full screenshot set once, then delete the screenshot report tool, which has no old client left to compare.
+9. **Cutover.** Delete `app/`, gulp, Babel, webpack, and the old packages. Point nginx, the Docker box, and the Deployer tasks (`deploy/`) at the new build output. The E2E suite targets one client. Compare the full screenshot set once, then delete the screenshot report tool, which has no old client left to compare.
    Done when: the repository has no AngularJS code, and the full suite passes on the new client in four browsers.
 10. **Relaunch.** Content Security Policy and security headers in nginx. Dependency audit in CI (`composer audit`, `npm audit`). A deploy to a staging host (the PHP rewrite did not test the deploy on a real server). The manual check on real Safari. The check with the real reCAPTCHA keys. Accounts that still hold a legacy sha512 hash are marked Email Unverified (Section 5). Then the production deploy.
     Done when: the public instance is live.
@@ -109,5 +109,11 @@ Record each sidestep here during the work, as in `PHP8Rewrite.md`.
   - A missing Draft is a 404 with `{"error": "Unable to load draft"}`. It was a 500. This is an exception to the API freeze, which the maintainer approved.
   - `sort_ascending=false` sorts descending. It sorted ascending, because PHP casts the string "false" to `true`. This is an exception to the API freeze, which the maintainer approved.
   - Depth Chart writes stay open to anyone who can view the Draft, and a rate limit caps them.
+- Phase 4 (ticket 04) makes these choices:
+  - The maintainer approved three packages beyond Section 2.1, item 9: `bootstrap@3.4.1` and `font-awesome@4.7.0`, for their Less and fonts only, and the dev tooling of the Angular CLI's scaffold (angular-eslint, eslint, typescript-eslint, Vitest, jsdom, Prettier, and `less` for the Less build).
+  - The client needs Node.js 24 (`client/.nvmrc`). Angular 22 does not support Node.js 20, which the AngularJS build still uses (`.nvmrc`).
+  - The Less files are copies in `client/src/styles/`. One import differs: `animations.less` holds the two rules of the animate.less bower package that the styles use.
+  - The Angular build does not take files from outside `client/`, so nginx serves `/images` and `favicon.ico` from the repo root to both clients. The cutover keeps this, or moves the files into `client/`.
+  - The redirect of W-02 (a Commissioner on the Draft of another user) needs the Draft data, so the draft store of Phase 6 adds it.
 - The Draft Password stays in plain text in the database. The client must say so next to the field, so that nobody puts anything sensitive there. This is client work for the Angular rewrite.
 - Accounts that still hold a legacy sha512 hash keep their account. On the first login after the relaunch, they must verify their email again. Nothing in the code does this yet: the relaunch must mark those accounts as Email Unverified, so that the existing Email Unverified login flow sends the link.

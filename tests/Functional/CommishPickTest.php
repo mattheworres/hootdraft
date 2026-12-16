@@ -85,6 +85,7 @@ class CommishPickTest extends CommishDraftTestCase
     $this->assertTrue($body['success']);
     $this->assertFalse($body['draft_is_complete']);
     $this->assertSame('Brown', $body['pick']['last_name']);
+    $this->assertTrue($body['pick']['selected']);
     $this->assertSame(1, (int) $body['pick']['player_counter']);
     $this->assertNotNull($body['pick']['pick_time']);
     $this->assertSame($picks[1], (int) $body['next_pick']['player_id']);

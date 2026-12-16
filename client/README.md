@@ -1,0 +1,31 @@
+# HootDraft client
+
+The Angular client that replaces the AngularJS client in `app/`. See `AngularRewrite.md` and `docs/adr/0004-angular-client-architecture.md`.
+
+Node.js 24 (`.nvmrc`). Run each command in `client/`.
+
+```sh
+npm ci              # install the packages
+npm start           # development server at http://localhost:4200, with /api from the developer box (port 8000)
+npm run build       # build to dist/browser/, which the developer box serves at http://localhost:8001
+npm test            # unit tests (Vitest)
+npm run lint        # angular-eslint
+```
+
+## Layout
+
+| Folder              | Content                                                                                                                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/api/`      | The only code that knows the API's field names. `api-types.ts` mirrors the API's JSON, `mapping.ts` maps it to the client types, and `HootDraftApi` has one typed function for each API route |
+| `src/app/domain/`   | The client types, in the terms of `GLOSSARY.md`                                                                                                                                               |
+| `src/app/session/`  | The login session store and the route guards                                                                                                                                                  |
+| `src/app/shared/`   | The widgets: navigation bar, footer, modal, confirm prompt, working modal, toasts, loading indicator, tooltip, and dropdown. Each outputs the Bootstrap 3 markup                              |
+| `src/app/features/` | The screens. Until Phases 5 to 8 build them, each route shows a placeholder                                                                                                                   |
+| `src/styles/`       | The Less files of `app/css/` (one import of `style.less` now reads `animations.less`), and `legacy.css` for the rules of the old widget libraries                                                                                    |
+
+## Rules
+
+- A component reads signals and calls store methods. It never subscribes to an Observable. RxJS stays in the stores and in `src/app/api/`.
+- No zone.js. Fix a change detection problem in the signal.
+- Ask the maintainer before you add a package. See `AngularRewrite.md`, Section 2.1, item 9.
+- Unit tests are for stores and pure logic, written test-first. Components have no unit tests: the E2E suite in `e2e/` covers them.
