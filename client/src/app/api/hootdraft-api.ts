@@ -33,6 +33,7 @@ import type {
   Credentials,
   EmailedKey,
   Invitation,
+  NewAccount,
   SessionUser,
   User,
   UserProfile,
@@ -134,12 +135,7 @@ export class HootDraftApi {
     return this.post<unknown>('logout').pipe(toVoid);
   }
 
-  register(account: {
-    email: string;
-    name: string;
-    password: string;
-    recaptcha: string;
-  }): Observable<void> {
+  register(account: NewAccount): Observable<void> {
     const body: api.ApiRegisterRequest = {
       _email: account.email,
       _name: account.name,

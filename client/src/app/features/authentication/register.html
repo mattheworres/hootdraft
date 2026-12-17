@@ -1,0 +1,182 @@
+<div>
+  @if (registered(); as account) {
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-xs-1 col-sm-2 col-md-3">&nbsp;</div>
+        <div class="col-xs-10 col-sm-8 col-md-6">
+          <h2 class="text-center">Registration Almost Complete!</h2>
+          <p>
+            <strong>{{ account.name }}</strong>,
+          </p>
+          <p>
+            Your registration is almost complete. Before you can login and begin creating drafts,
+            you must verify the email address that you signed up with.
+          </p>
+          <p>
+            We will be sending an email to <strong>{{ account.email }}</strong> shortly with a link
+            in it. Visiting that link will verify your email address.
+          </p>
+          <p>Now go follow that link, so you can begin running your fantasy drafts!</p>
+        </div>
+        <div class="col-xs-1 col-sm-2 col-md-3">&nbsp;</div>
+      </div>
+    </div>
+  } @else {
+    <div class="container-fluid">
+      <div class="row">
+        <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+        <div class="col-xs-12 col-sm-12 col-md-10">
+          <h2 class="text-center">Commissioner Registration</h2>
+        </div>
+        <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+      </div>
+      <div class="row">
+        <div class="col-xs-1 col-sm-2 col-md-3">&nbsp;</div>
+        <div class="col-xs-10 col-sm-8 col-md-6">
+          <form class="form-horizontal" novalidate (submit)="submit($event)">
+            <fieldset>
+              <div class="row">
+                <div class="col-xs-12 v-offset-2">
+                  <div class="form-group" [hdShowErrors]="registerForm.email">
+                    <div class="col-xs-3 text-right">
+                      <label class="control-label" for="register-email">
+                        <span class="text-danger">*</span>&nbsp;Email
+                      </label>
+                    </div>
+                    <div class="col-xs-8">
+                      <input
+                        id="register-email"
+                        type="email"
+                        class="form-control"
+                        placeholder="Email"
+                        hdAutofocus
+                        [formField]="registerForm.email"
+                      />
+                      <hd-field-errors [field]="registerForm.email" [messages]="emailMessages" />
+                    </div>
+                    <div class="col-xs-1 text-center">
+                      <i
+                        class="fa fa-info-circle"
+                        hdTooltip="You must choose an email that hasn't been used for other commish accounts. You'll also need access to the account to verify your email address once the account has been created."
+                      ></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-12 v-offset-2">
+                  <div class="form-group" [hdShowErrors]="registerForm.name">
+                    <div class="col-xs-3 text-right">
+                      <label class="control-label" for="register-name">
+                        <span class="text-danger">*</span>&nbsp;Name
+                      </label>
+                    </div>
+                    <div class="col-xs-8">
+                      <input
+                        id="register-name"
+                        data-testid="register-name"
+                        autocomplete="nickname"
+                        class="form-control"
+                        placeholder="Your name (for display)"
+                        [formField]="registerForm.name"
+                      />
+                      <hd-field-errors [field]="registerForm.name" [messages]="nameMessages" />
+                    </div>
+                    <div class="col-xs-1 text-center">
+                      <i
+                        class="fa fa-info-circle"
+                        hdTooltip="Choose a nickname or a name you're commonly referred to as - this is what the other managers in your league will use to find your drafts. Cannot use the same name as any other commissioners."
+                      ></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-12 v-offset-1">
+                  <div class="form-group" [hdShowErrors]="registerForm.password">
+                    <div class="col-xs-3 text-right">
+                      <label class="control-label" for="register-password">
+                        <span class="text-danger">*</span>&nbsp;Password
+                      </label>
+                    </div>
+                    <div class="col-xs-6">
+                      <input
+                        id="register-password"
+                        data-testid="register-password"
+                        autocomplete="new-password"
+                        class="form-control"
+                        placeholder="Password"
+                        [type]="showPassword() ? 'text' : 'password'"
+                        [formField]="registerForm.password"
+                      />
+                      <hd-field-errors
+                        [field]="registerForm.password"
+                        [messages]="passwordMessages"
+                      />
+                    </div>
+                    <div class="col-xs-3 text-right">
+                      <hd-toggle-switch
+                        data-testid="register-show-password"
+                        knobLabel="Show"
+                        [(checked)]="showPassword"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-12 v-offset-1">
+                  <div class="form-group" [hdShowErrors]="registerForm.confirm">
+                    <div class="col-xs-3 text-right">
+                      <label class="control-label" for="register-confirm">
+                        <span class="text-danger">*</span>&nbsp;Confirm
+                      </label>
+                    </div>
+                    <div class="col-xs-6">
+                      <input
+                        id="register-confirm"
+                        data-testid="register-confirm-password"
+                        autocomplete="new-password"
+                        class="form-control"
+                        placeholder="Confirm your password"
+                        [type]="showPassword() ? 'text' : 'password'"
+                        [formField]="registerForm.confirm"
+                      />
+                      <hd-field-errors
+                        [field]="registerForm.confirm"
+                        [messages]="confirmMessages"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-12 v-offset-1">
+                  <div class="form-group">
+                    <div class="col-xs-12 col-sm-3">
+                      <label class="control-label" for="register-recaptcha">
+                        <span class="text-danger">*</span>&nbsp;Human?
+                      </label>
+                    </div>
+                    <div class="col-xs-12 col-sm-9">
+                      <hd-recaptcha id="register-recaptcha" [(response)]="recaptchaResponse" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-12 text-center v-offset-2">
+                  <button type="submit" class="btn btn-success btn-large" [disabled]="!canSubmit()">
+                    Register&nbsp;
+                    <i class="fa fa-user-plus"></i>
+                  </button>
+                </div>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+        <div class="col-xs-1 col-sm-2 col-md-3">&nbsp;</div>
+      </div>
+    </div>
+  }
+</div>

@@ -16,6 +16,13 @@ verification-without-email | src/Domain/Repositories/DraftRepository.php | has b
 # Row IDs of docs/flow-inventory.md (VERIFY-01 to VERIFY-04) are names, not prose.
 verification-without-email | e2e/* | VERIFY-0
 
+# --- Text shown to users, in templates ----------------------------------------------------------------------------
+# Users read "verify" where the email address is clear from context. A template line is not split into code and text,
+# so these entries stand for the copy that the AngularJS templates have: the headings and sentences of the two screens.
+verification-without-email | client/src/app/features/authentication/verify-email.html | *
+verification-without-email | client/src/app/features/authentication/register.html | you must verify the email address
+verification-without-email | client/src/app/features/authentication/register.html | will verify your email address
+
 # --- Not a Depth Chart --------------------------------------------------------------------------------------------
 # The display name of a Pro Player league.
 roster-lineup | src/Domain/Repositories/DraftDataRepository.php | Extended Rosters

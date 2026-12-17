@@ -218,10 +218,16 @@ jobs:
           exit 1
 
       - name: Wait for the E2E stack
+        id: stack
         run: |
           until [ -f "$RUNNER_TEMP/stack.status" ]; do sleep 1; done
           cat "$RUNNER_TEMP/stack.log"
-          [ "$(cat "$RUNNER_TEMP/stack.status")" = ok ]
+          if [ "$(cat "$RUNNER_TEMP/stack.status")" != ok ]; then
+            # "up --wait" only says that a container is unhealthy. Its own log says why.
+            docker compose -f e2e/stack/docker-compose.yml ps -a
+            docker compose -f e2e/stack/docker-compose.yml logs --no-color db php
+            exit 1
+          fi
 
       # The checks of the helpers do not test a client, so they run in the Chromium jobs only
       - name: Run the E2E suite
@@ -234,9 +240,10 @@ jobs:
         run: npx playwright test --shard=${{ matrix.shard }}/$SHARD_TOTAL --project=${{ matrix.browser }} ${{ matrix.browser == 'chromium' && '--project=helpers' || '' }}
 
       # The inventory rows that Phases 5 to 8 migrated (the Migrated column of docs/flow-inventory.md), on the new
-      # client. It runs after a failed run on AngularJS too, so that one push shows both results.
+      # client. It runs after a failed run on AngularJS too, so that one push shows both results. It does not run
+      # without a stack: its "stack does not answer" error would bury the real one.
       - name: Run the migrated rows on the new client
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stack.conclusion == 'success' }}
         working-directory: e2e
         env:
           E2E_CLIENT: angular

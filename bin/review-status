@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+// Fails while a review file has an approved item with no outcome line, or a question with no answer.
+// Usage: bin/review-status [file...]. With no file, it checks each changed file in .scratch/*/reports/ (the Stop hook).
+// The format is in docs/agents/review-decisions.md.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const ITEM = /^- \[(x|\?| )\] \*\*(\d+)\./;
+const OUTCOME = /^\s*(Done\.|Changed:|Dropped:)/;
+const ANSWER = /^\s*(A:|Decision:)/;
+const REPORT = /^\.scratch\/[^/]+\/reports\/[^/]+\.md$/;
+
+const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+
+function changedReports() {
+  return execFileSync('git', ['status', '--porcelain', '-z', '--untracked-files=all'], { cwd: root, encoding: 'utf8' })
+    .split('\0')
+    .map((entry) => entry.slice(3))
+    .filter((file) => REPORT.test(file) && existsSync(join(root, file)));
+}
+
+function items(text) {
+  const found = [];
+  let current = null;
+
+  for (const line of text.split('\n')) {
+    const match = ITEM.exec(line);
+
+    if (match) {
+      current = { mark: match[1], number: match[2], outcome: false, answer: false };
+      found.push(current);
+    } else if (line.startsWith('#')) {
+      current = null;
+    } else if (current) {
+      current.outcome ||= OUTCOME.test(line);
+      current.answer ||= ANSWER.test(line);
+    }
+  }
+
+  return found;
+}
+
+function problems(file) {
+  return items(readFileSync(resolve(root, file), 'utf8')).flatMap(({ mark, number, outcome, answer }) => {
+    if (mark === 'x' && !outcome) return [`${file}: item ${number} is approved but has no outcome line (Done., Changed: or Dropped:)`];
+    if (mark === '?' && !answer) return [`${file}: item ${number} is a question with no A: line`];
+    return [];
+  });
+}
+
+const files = process.argv.length > 2 ? process.argv.slice(2) : changedReports();
+const open = files.flatMap(problems);
+
+if (open.length > 0) {
+  console.error(`Review decisions not finished:\n${open.join('\n')}`);
+  process.exit(2);
+}

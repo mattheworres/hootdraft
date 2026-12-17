@@ -1,5 +1,5 @@
 import type { PathKind, SchemaPath, SchemaPathRules } from '@angular/forms/signals';
-import { email, maxLength, required } from '@angular/forms/signals';
+import { email, maxLength, minLength, required, validate } from '@angular/forms/signals';
 
 /** The validation messages that more than one form shows, by the kind of the error. */
 export const EMAIL_MESSAGES = {
@@ -14,11 +14,37 @@ export const PASSWORD_MESSAGES = {
   maxLength: 'Password is too long',
 };
 
+export const NAME_MESSAGES = {
+  required: 'Name is missing',
+  maxLength: 'Name is too long',
+};
+
 /** The rules of an email field, with the kinds of EMAIL_MESSAGES. */
 export function emailRules<TPathKind extends PathKind>(
   path: SchemaPath<string, SchemaPathRules.Supported, TPathKind>,
 ): void {
   required(path);
   email(path);
+  maxLength(path, 255);
+}
+
+/** The rules of a password field, with the kinds of PASSWORD_MESSAGES. */
+export function passwordRules<TPathKind extends PathKind>(
+  path: SchemaPath<string, SchemaPathRules.Supported, TPathKind>,
+): void {
+  required(path);
+  minLength(path, 8);
+  maxLength(path, 255);
+}
+
+/**
+ * The rules of a name field, with the kinds of NAME_MESSAGES. A name of spaces only is missing too: the form sends
+ * it trimmed. required() also marks the input as required.
+ */
+export function nameRules<TPathKind extends PathKind>(
+  path: SchemaPath<string, SchemaPathRules.Supported, TPathKind>,
+): void {
+  required(path);
+  validate(path, ({ value }) => (value().trim() ? null : { kind: 'required' }));
   maxLength(path, 255);
 }

@@ -1,9 +1,11 @@
-import { Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { ApiSetup, DraftStatus, LoggedInUser } from '../helpers/api';
 import { boardPicks, boardRoute } from '../helpers/draft-board';
 import { DraftRoute, draftIndexRoute, draftName } from '../helpers/draft-screen';
+import { emailField } from '../helpers/form';
+import { fulfillApiRequest } from '../helpers/intercept';
 import { inviteDialogHeading, inviteFriendLink, profileHeading } from '../helpers/navigation';
-import { recaptchaCheckbox } from '../helpers/recaptcha';
+import { completeRecaptcha, recaptchaCheckbox } from '../helpers/recaptcha';
 
 /** What the capture of one screen needs. Both clients use the same value, so they show the same data. */
 export interface ScreenState {
@@ -63,6 +65,34 @@ export const SCREENS: Screen[] = [
       loaded: recaptchaCheckbox,
       // Google draws the box in its own frame
       mask: (page) => [page.locator('iframe')],
+    }),
+  },
+  {
+    name: 'Register, Registration Almost Complete',
+    setup: async () => ({
+      route: '/register',
+      loaded: recaptchaCheckbox,
+      step: async (page) => {
+        // Both clients send the same name and email, so the request must not create the account
+        await fulfillApiRequest(page, { method: 'POST', path: 'register' }, { success: true, errors: [] });
+        await emailField(page).fill('registrant@example.com');
+        await page.getByTestId('register-name').fill('Registrant');
+        await page.getByTestId('register-password').fill('registrant-password');
+        await page.getByTestId('register-confirm-password').fill('registrant-password');
+        await completeRecaptcha(page);
+        await page.getByRole('button', { name: /^Register/ }).click();
+        await page.getByRole('heading', { name: 'Registration Almost Complete!' }).waitFor();
+        // The AngularJS toast fades in, and a capture during the fade leaves it out
+        await page.getByText('We sent you an email to verify your address').waitFor();
+        await expect(page.locator('.ng-animate')).toHaveCount(0);
+      },
+    }),
+  },
+  {
+    name: 'Verify Email, refused link',
+    setup: async () => ({
+      route: '/verify/nobody@example.com/wrong-key',
+      loaded: (page) => page.getByRole('heading', { name: 'Unable to Verify Your Email' }),
     }),
   },
   draftScreen('Home', () => '/home', 'In Progress'),

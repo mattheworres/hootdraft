@@ -38,6 +38,14 @@ export interface EmailedKey {
   key: string;
 }
 
+/** What the Commissioner Registration form sends. */
+export interface NewAccount {
+  email: string;
+  name: string;
+  password: string;
+  recaptcha: string;
+}
+
 export interface Invitation {
   email: string;
   name: string;
