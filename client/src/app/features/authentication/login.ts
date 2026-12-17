@@ -56,7 +56,7 @@ export default class Login {
     this.working.close();
     this.inProgress.set(false);
 
-    if (!result.loggedIn) {
+    if (!result.ok) {
       this.toasts.error(result.message, 'Unable to Login');
 
       return;

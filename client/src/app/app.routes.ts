@@ -51,7 +51,7 @@ function withOptionalEmailAndKey(path: string, route: (path: string) => Route): 
 const emailedLinkScreen = (name: string) => (path: string) =>
   screen(path, name, [sessionCheckedGuard], AUTH_ROUTE_DATA);
 
-const verifyEmail = () => import('./features/authentication/verify-email');
+const emailVerification = () => import('./features/authentication/verify-email');
 
 // The 26 URLs of the AngularJS client (app/features/*/*.routes.js), unchanged
 export const routes: Routes = [
@@ -62,7 +62,7 @@ export const routes: Routes = [
   screen('lostPassword', 'Lost Password', [sessionCheckedGuard], AUTH_ROUTE_DATA),
   ...withOptionalEmailAndKey('resetPassword', emailedLinkScreen('Reset Password')),
   anonymousScreen('register', () => import('./features/authentication/register')),
-  ...withOptionalEmailAndKey('verify', (path) => anonymousScreen(path, verifyEmail)),
+  ...withOptionalEmailAndKey('verify', (path) => anonymousScreen(path, emailVerification)),
   screen('profile', 'Profile', [commissionerGuard], AUTH_ROUTE_DATA),
   ...withOptionalEmailAndKey('inviteSetup', emailedLinkScreen('Invite Setup')),
 

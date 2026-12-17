@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -10,7 +9,9 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom, timeout } from 'rxjs';
-import { apiErrorMessage, isUnauthorized } from '../api/api-errors';
+import { isUnauthorized } from '../api/api-errors';
+import type { Attempt } from '../api/attempt';
+import { attempt } from '../api/attempt';
 import { HootDraftApi } from '../api/hootdraft-api';
 import type { Credentials, EmailedKey, Invitation, NewAccount, SessionUser } from '../domain/user';
 import { screenData } from '../shared/current-url';
@@ -19,25 +20,6 @@ import { ToastStore } from '../shared/toast/toast.store';
 // sessionStorage is per tab, as in the AngularJS client: a reload keeps the user, and a new tab asks /me
 const STORAGE_KEY = 'hootdraft.sessionUser';
 const SESSION_CHECK_TIMEOUT_MS = 10_000;
-
-export type LoginResult = { loggedIn: true } | { loggedIn: false; message: string };
-
-export type RegisterResult = { registered: true } | { registered: false; message: string };
-
-export type VerifyEmailResult =
-  { emailVerified: true; user: SessionUser } | { emailVerified: false; message: string };
-
-/** A null message: the session ended, and the shared message says so (NAV-06 in docs/flow-inventory.md). */
-export type InviteResult = { invited: true } | { invited: false; message: string | null };
-
-/** The text for a request that the API refused. Another error is a defect in the client, so it goes on. */
-function refusal(error: unknown): string {
-  if (!(error instanceof HttpErrorResponse)) {
-    throw error;
-  }
-
-  return apiErrorMessage(error);
-}
 
 function storedUser(): SessionUser | null {
   const stored = sessionStorage.getItem(STORAGE_KEY);
@@ -118,26 +100,20 @@ export const SessionStore = signalStore(
         return store._checked.promise;
       },
 
-      async logIn(credentials: Credentials): Promise<LoginResult> {
+      async logIn(credentials: Credentials): Promise<Attempt<SessionUser>> {
         store._setUser(null);
+        const result = await attempt(api.logIn(credentials));
 
-        try {
-          store._setUser(await firstValueFrom(api.logIn(credentials)));
-
-          return { loggedIn: true };
-        } catch (error) {
-          return { loggedIn: false, message: refusal(error) };
+        if (result.ok) {
+          store._setUser(result.value);
         }
+
+        return result;
       },
 
-      async invite(invitation: Invitation): Promise<InviteResult> {
-        try {
-          await firstValueFrom(api.invite(invitation));
-
-          return { invited: true };
-        } catch (error) {
-          return { invited: false, message: isUnauthorized(error) ? null : refusal(error) };
-        }
+      /** A session that ended is told by the shared message, and the user is logged out by then. */
+      invite(invitation: Invitation): Promise<Attempt> {
+        return attempt(api.invite(invitation));
       },
 
       /** Ends the session on the server. The tab is logged out at once, whatever the API answers. */
@@ -150,26 +126,13 @@ export const SessionStore = signalStore(
     }),
   ),
   withMethods((store, api = inject(HootDraftApi)) => ({
-    async register(account: NewAccount): Promise<RegisterResult> {
-      try {
-        await firstValueFrom(api.register(account));
-
-        return { registered: true };
-      } catch (error) {
-        return { registered: false, message: refusal(error) };
-      }
+    register(account: NewAccount): Promise<Attempt> {
+      return attempt(api.register(account));
     },
 
     /** The API starts the login session. The client shows it only when the screen calls startSession. */
-    async verifyEmail(link: EmailedKey): Promise<VerifyEmailResult> {
-      try {
-        return {
-          emailVerified: true,
-          user: await firstValueFrom(api.submitEmailVerificationKey(link)),
-        };
-      } catch (error) {
-        return { emailVerified: false, message: refusal(error) };
-      }
+    submitEmailVerificationKey(link: EmailedKey): Promise<Attempt<SessionUser>> {
+      return attempt(api.submitEmailVerificationKey(link));
     },
 
     startSession(user: SessionUser): void {

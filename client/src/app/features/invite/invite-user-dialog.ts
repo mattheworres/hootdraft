@@ -42,15 +42,16 @@ export class InviteUserDialog {
     const result = await this.session.invite({ email, name: trimmedName, message: message.trim() });
     this.inProgress.set(false);
 
-    if (result.invited) {
+    if (result.ok) {
       this.toasts.success(
         `${trimmedName} should get an email shortly inviting them to join. Good job!`,
       );
       this.modal.close(true);
-    } else if (result.message === null) {
-      this.modal.dismiss();
-    } else {
+    } else if (this.session.loggedIn()) {
       this.toasts.error(`Unable to invite user: ${result.message}`);
+    } else {
+      // The session ended, and the shared message says so
+      this.modal.dismiss();
     }
   }
 }

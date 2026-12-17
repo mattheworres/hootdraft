@@ -82,7 +82,7 @@ export default class Register {
     this.working.close();
     this.inProgress.set(false);
 
-    if (!result.registered) {
+    if (!result.ok) {
       this.recaptcha()?.reset();
       this.toasts.error(result.message, 'Unable to register');
 

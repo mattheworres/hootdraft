@@ -185,7 +185,7 @@ describe('SessionStore', () => {
     expect(request.request.body).toEqual({ _email: 'ann@example.com', _password: 'a-password' });
     request.flush({ success: true, errors: [], name: 'Ann', is_admin: true });
 
-    expect(await loggingIn).toEqual({ loggedIn: true });
+    expect(await loggingIn).toEqual({ ok: true, value: { name: 'Ann', isAdmin: true } });
     expect(session.user()).toEqual({ name: 'Ann', isAdmin: true });
   });
 
@@ -200,7 +200,7 @@ describe('SessionStore', () => {
         { status: 400, statusText: 'Bad Request' },
       );
 
-    expect(await loggingIn).toEqual({ loggedIn: false, message: 'Invalid credentials.' });
+    expect(await loggingIn).toEqual({ ok: false, message: 'Invalid credentials.' });
     expect(session.loggedIn()).toBe(false);
   });
 
@@ -244,7 +244,7 @@ describe('SessionStore', () => {
     expect(request.request.body).toEqual(invitation);
     request.flush({ success: true, errors: [] });
 
-    expect(await inviting).toEqual({ invited: true });
+    expect(await inviting).toEqual({ ok: true, value: undefined });
   });
 
   it('gives the reason of a refused invitation (INV-04)', async () => {
@@ -258,7 +258,7 @@ describe('SessionStore', () => {
         { status: 400, statusText: 'Bad Request' },
       );
 
-    expect(await inviting).toEqual({ invited: false, message: 'Email already registered.' });
+    expect(await inviting).toEqual({ ok: false, message: 'Email already registered.' });
   });
 
   describe('register', () => {
@@ -278,7 +278,7 @@ describe('SessionStore', () => {
       });
       request.flush({ success: true, errors: [] });
 
-      expect(await registering).toEqual({ registered: true });
+      expect(await registering).toEqual({ ok: true, value: undefined });
       expect(session.loggedIn()).toBe(false);
     });
 
@@ -293,26 +293,26 @@ describe('SessionStore', () => {
           { status: 400, statusText: 'Bad Request' },
         );
 
-      expect(await registering).toEqual({ registered: false, message: 'Name already taken.' });
+      expect(await registering).toEqual({ ok: false, message: 'Name already taken.' });
     });
   });
 
-  describe('verifyEmail', () => {
+  describe('submitEmailVerificationKey', () => {
     const link = { email: 'ann@example.com', key: 'the-key' };
 
     it('gives the user of the new session, who is logged in once it starts (VERIFY-01)', async () => {
       const { session, http } = setUp();
 
-      const verifying = session.verifyEmail(link);
+      const submitting = session.submitEmailVerificationKey(link);
       const request = http.expectOne('api/emailVerification');
       expect(request.request.body).toEqual({
         _email: 'ann@example.com',
         _emailVerificationKey: 'the-key',
       });
       request.flush({ success: true, errors: [], name: 'Ann', is_admin: false });
-      const result = await verifying;
+      const result = await submitting;
 
-      expect(result).toEqual({ emailVerified: true, user: { name: 'Ann', isAdmin: false } });
+      expect(result).toEqual({ ok: true, value: { name: 'Ann', isAdmin: false } });
       expect(session.loggedIn()).toBe(false);
 
       session.startSession({ name: 'Ann', isAdmin: false });
@@ -322,7 +322,7 @@ describe('SessionStore', () => {
     it('gives the reason of a refused Email Verification Key (VERIFY-02)', async () => {
       const { session, http } = setUp();
 
-      const verifying = session.verifyEmail(link);
+      const submitting = session.submitEmailVerificationKey(link);
       http
         .expectOne('api/emailVerification')
         .flush(
@@ -330,11 +330,11 @@ describe('SessionStore', () => {
           { status: 400, statusText: 'Bad Request' },
         );
 
-      expect(await verifying).toEqual({ emailVerified: false, message: 'Invalid link.' });
+      expect(await submitting).toEqual({ ok: false, message: 'Invalid link.' });
     });
   });
 
-  it('leaves an ended session to the shared message when an invitation finds it (W-33)', async () => {
+  it('ends the session, with the shared message, when an invitation finds it ended (W-33)', async () => {
     const tab = await reloadedLoggedInTab();
 
     const inviting = tab.session.invite({ email: 'bo@example.com', name: 'Bo', message: '' });
@@ -342,6 +342,8 @@ describe('SessionStore', () => {
       .expectOne('api/commish/user/invite')
       .flush({ success: false, error: 'Unauthorized' }, unauthorized);
 
-    expect(await inviting).toEqual({ invited: false, message: null });
+    expect((await inviting).ok).toBe(false);
+    expect(tab.session.loggedIn()).toBe(false);
+    expect(tab.toasts.toasts()).toEqual([expect.objectContaining({ message: EXPIRED })]);
   });
 });
