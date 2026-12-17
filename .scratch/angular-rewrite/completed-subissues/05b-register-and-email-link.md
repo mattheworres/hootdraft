@@ -4,7 +4,7 @@
 
 **Blocked by:** 05a
 
-**Status:** awaiting-human-review
+**Status:** completed
 
 - [x] Register screen with reCAPTCHA at its current version. Give the new client the site key: the AngularJS client reads it from the generated `js/dev.js`
 - [x] The email link screen at `/verify`, with its working modal and the "Unable to Verify Your Email" panel

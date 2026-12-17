@@ -5,6 +5,7 @@ import { DraftRoute, draftIndexRoute, draftName } from '../helpers/draft-screen'
 import { emailField } from '../helpers/form';
 import { fulfillApiRequest } from '../helpers/intercept';
 import { inviteDialogHeading, inviteFriendLink, profileHeading } from '../helpers/navigation';
+import { linkPath, readResetKey, withWrongKey } from '../helpers/mailpit';
 import { completeRecaptcha, recaptchaCheckbox } from '../helpers/recaptcha';
 
 /** What the capture of one screen needs. Both clients use the same value, so they show the same data. */
@@ -34,6 +35,46 @@ const draftScreen = (name: string, route: DraftRoute, status: DraftStatus): Scre
     const draft = await api.createDraft(await api.registerCommissioner(), { status });
 
     return { route: route(draft), loaded: (page) => draftName(page, draft) };
+  },
+});
+
+async function waitForSettledToast(page: Page, text: string): Promise<void> {
+  // The AngularJS toast fades in, and a capture during the fade leaves it out
+  await page.getByText(text, { exact: true }).waitFor();
+  await expect(page.locator('.ng-animate')).toHaveCount(0);
+}
+
+async function emailWithResetKey(api: ApiSetup, invited: boolean): Promise<string> {
+  const commissioner = await api.registerCommissioner();
+
+  if (invited) {
+    return (await api.inviteUser(commissioner)).email;
+  }
+
+  await api.requestPasswordReset(commissioner);
+
+  return commissioner.email;
+}
+
+async function emailedRoute(email: string, { wrongKey = false } = {}): Promise<string> {
+  const path = linkPath((await readResetKey(email)).link);
+
+  return wrongKey ? withWrongKey(path) : path;
+}
+
+const passwordLinkScreen = (
+  name: string,
+  heading: string,
+  options: { invited: boolean; wrongKey: boolean },
+): Screen => ({
+  name,
+  setup: async (api) => {
+    const email = await emailWithResetKey(api, options.invited);
+
+    return {
+      route: await emailedRoute(email, options),
+      loaded: (page) => page.getByRole('heading', { name: heading }),
+    };
   },
 });
 
@@ -82,9 +123,7 @@ export const SCREENS: Screen[] = [
         await completeRecaptcha(page);
         await page.getByRole('button', { name: /^Register/ }).click();
         await page.getByRole('heading', { name: 'Registration Almost Complete!' }).waitFor();
-        // The AngularJS toast fades in, and a capture during the fade leaves it out
-        await page.getByText('We sent you an email to verify your address').waitFor();
-        await expect(page.locator('.ng-animate')).toHaveCount(0);
+        await waitForSettledToast(page, 'We sent you an email to verify your address');
       },
     }),
   },
@@ -95,6 +134,33 @@ export const SCREENS: Screen[] = [
       loaded: (page) => page.getByRole('heading', { name: 'Unable to Verify Your Email' }),
     }),
   },
+  {
+    name: 'Lost Password',
+    setup: async () => ({
+      route: '/lostPassword',
+      loaded: recaptchaCheckbox,
+      mask: (page) => [page.locator('iframe')],
+    }),
+  },
+  {
+    name: 'Lost Password, Reset Password Email Sent',
+    setup: async () => ({
+      route: '/lostPassword',
+      loaded: recaptchaCheckbox,
+      step: async (page) => {
+        await fulfillApiRequest(page, { method: 'POST', path: 'lostPassword' }, { success: true, errors: [] });
+        await emailField(page).fill('lost@example.com');
+        await completeRecaptcha(page);
+        await page.getByRole('button', { name: /^Reset Password/ }).click();
+        await page.getByRole('heading', { name: 'Reset Password Email Sent' }).waitFor();
+        await waitForSettledToast(page, 'Reset password email sent');
+      },
+    }),
+  },
+  passwordLinkScreen('Reset Password', 'Reset Password', { invited: false, wrongKey: false }),
+  passwordLinkScreen('Reset Password, Bad Reset Key', 'Bad Reset Key', { invited: false, wrongKey: true }),
+  passwordLinkScreen('Invite Setup', 'Set Your Password', { invited: true, wrongKey: false }),
+  passwordLinkScreen('Invite Setup, Bad Reset Key', 'Bad Reset Key', { invited: true, wrongKey: true }),
   draftScreen('Home', () => '/home', 'In Progress'),
   {
     name: 'Profile',

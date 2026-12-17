@@ -135,6 +135,25 @@ export const SessionStore = signalStore(
       return attempt(api.submitEmailVerificationKey(link));
     },
 
+    requestPasswordReset(request: { email: string; recaptcha: string }): Promise<Attempt> {
+      return attempt(api.requestPasswordReset(request));
+    },
+
+    checkResetKey(link: EmailedKey): Promise<Attempt> {
+      return attempt(api.checkResetKey(link));
+    },
+
+    /** Sets the password with a Reset Key from a Reset or an Invitation. The API logs the user in, and so does the client. */
+    async setPassword(link: EmailedKey, password: string): Promise<Attempt<SessionUser>> {
+      const result = await attempt(api.setPassword(link, password));
+
+      if (result.ok) {
+        store._setUser(result.value);
+      }
+
+      return result;
+    },
+
     startSession(user: SessionUser): void {
       store._setUser(user);
     },

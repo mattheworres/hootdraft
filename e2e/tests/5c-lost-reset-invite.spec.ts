@@ -101,6 +101,27 @@ async function expectSauronText(page: Page) {
   await expect.soft(page.getByText(SAURON_TEXT)).toBeVisible();
 }
 
+async function expectIncompleteLinksRefused(
+  page: Page,
+  screen: PasswordScreen,
+  route: string,
+  restartLinkName: RegExp,
+) {
+  knownFailureOnAngularJs('W-50');
+  const keyChecks = recordApiRequests(page, { path: 'checkResetKey' });
+
+  for (const path of [route, `${route}/someone@e2e.example`]) {
+    await test.step(path, async () => {
+      await page.goto(path);
+
+      await expectBadResetKeyPanel(page, screen, restartLinkName);
+      await expectToast(page, { message: 'Invalid Reset Key or email' });
+    });
+  }
+
+  expect(keyChecks).toEqual([]);
+}
+
 async function emailedPath(email: string): Promise<string> {
   return linkPath((await readResetKey(email)).link);
 }
@@ -264,6 +285,12 @@ test('RESET-06 a logged-in Commissioner who opens the Reset link gets a toast an
   await expectPreviousRouteRedirect(page, context, setup, await emailedPath(user.email));
 });
 
+test('RESET-07 a link without the email or the Reset Key shows the Bad Reset Key panel without a check', async ({
+  page,
+}) => {
+  await expectIncompleteLinksRefused(page, RESET_SCREEN, '/resetPassword', /start the reset process over again/);
+});
+
 test('INVITE-01 the invite link shows the set password form', async ({ page, setup }) => {
   const invitee = await invitedUser(setup);
 
@@ -332,4 +359,10 @@ test('INVITE-06 a logged-in Commissioner who opens the invite link gets a toast 
 }) => {
   const invitee = await invitedUser(setup);
   await expectPreviousRouteRedirect(page, context, setup, await emailedPath(invitee.email));
+});
+
+test('INVITE-07 a link without the email or the Reset Key shows the Bad Reset Key panel without a check', async ({
+  page,
+}) => {
+  await expectIncompleteLinksRefused(page, INVITE_SCREEN, '/inviteSetup', /request a password reset/);
 });

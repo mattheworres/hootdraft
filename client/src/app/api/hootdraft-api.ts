@@ -157,7 +157,7 @@ export class HootDraftApi {
     return this.post<api.ApiAuthResponse>('emailVerification', body).pipe(map(toSessionUser));
   }
 
-  requestReset(request: { email: string; recaptcha: string }): Observable<void> {
+  requestPasswordReset(request: { email: string; recaptcha: string }): Observable<void> {
     const body: api.ApiLostPasswordRequest = {
       _email: request.email,
       _recaptcha: request.recaptcha,
@@ -174,7 +174,7 @@ export class HootDraftApi {
   }
 
   /** Sets a new password with a Reset Key. The API starts a login session. */
-  reset(link: EmailedKey, password: string): Observable<SessionUser> {
+  setPassword(link: EmailedKey, password: string): Observable<SessionUser> {
     const body: api.ApiResetPasswordRequest = {
       _email: link.email,
       _resetKey: link.key,

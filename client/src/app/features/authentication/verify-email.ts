@@ -1,6 +1,7 @@
 import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { emailedKey } from '../../domain/user';
 import { SessionStore } from '../../session/session.store';
 import { WorkingModalService } from '../../shared/modal/working-modal';
 import { ToastStore } from '../../shared/toast/toast.store';
@@ -35,10 +36,9 @@ export default class EmailVerification implements OnInit {
   private async submitKey(): Promise<void> {
     this.working.open(PROGRESS_MS, PROGRESS_STEP_MS);
     this.toasts.clear();
-    const result = await this.session.submitEmailVerificationKey({
-      email: this.email() ?? '',
-      key: this.key() ?? '',
-    });
+    const result = await this.session.submitEmailVerificationKey(
+      emailedKey(this.email(), this.key()),
+    );
 
     if (!result.ok) {
       this.working.close();
