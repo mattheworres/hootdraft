@@ -42,16 +42,12 @@ function anonymousScreen(path: string, loadComponent: Route['loadComponent']): R
   return { path, loadComponent, canActivate: [anonymousGuard], data: AUTH_ROUTE_DATA };
 }
 
-/** An optional email and key, `/x/:email?/:key?` in the AngularJS router, is three routes here. */
-function withOptionalEmailAndKey(path: string, route: (path: string) => Route): Route[] {
-  return [path, `${path}/:email`, `${path}/:email/:key`].map(route);
+/** An anonymous screen of an emailed link. An optional email and key, `/x/:email?/:key?` in the AngularJS router, is three routes here. */
+function anonymousLinkScreen(path: string, loadComponent: Route['loadComponent']): Route[] {
+  return [path, `${path}/:email`, `${path}/:email/:key`].map((route) =>
+    anonymousScreen(route, loadComponent),
+  );
 }
-
-/** A placeholder of an auth screen that takes an emailed link. */
-const emailedLinkScreen = (name: string) => (path: string) =>
-  screen(path, name, [sessionCheckedGuard], AUTH_ROUTE_DATA);
-
-const emailVerification = () => import('./features/authentication/verify-email');
 
 // The 26 URLs of the AngularJS client (app/features/*/*.routes.js), unchanged
 export const routes: Routes = [
@@ -59,12 +55,12 @@ export const routes: Routes = [
   screen('home', 'Home', [sessionCheckedGuard]),
 
   anonymousScreen('login', () => import('./features/authentication/login')),
-  screen('lostPassword', 'Lost Password', [sessionCheckedGuard], AUTH_ROUTE_DATA),
-  ...withOptionalEmailAndKey('resetPassword', emailedLinkScreen('Reset Password')),
+  anonymousScreen('lostPassword', () => import('./features/authentication/lost-password')),
+  ...anonymousLinkScreen('resetPassword', () => import('./features/authentication/reset-password')),
   anonymousScreen('register', () => import('./features/authentication/register')),
-  ...withOptionalEmailAndKey('verify', (path) => anonymousScreen(path, emailVerification)),
+  ...anonymousLinkScreen('verify', () => import('./features/authentication/verify-email')),
   screen('profile', 'Profile', [commissionerGuard], AUTH_ROUTE_DATA),
-  ...withOptionalEmailAndKey('inviteSetup', emailedLinkScreen('Invite Setup')),
+  ...anonymousLinkScreen('inviteSetup', () => import('./features/authentication/invite-setup')),
 
   screen('draft/:draft_id', 'Draft'),
   screen('draft/:draft_id/board', 'Draft Board', [], { usesWholeScreen: true }),

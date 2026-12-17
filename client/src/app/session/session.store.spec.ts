@@ -1,4 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import type { TestRequest } from '@angular/common/http/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -31,6 +32,10 @@ function setUp() {
     toasts: TestBed.inject(ToastStore),
     router: TestBed.inject(Router),
   };
+}
+
+function refuse(request: TestRequest, message: string) {
+  request.flush({ success: false, errors: [message] }, { status: 400, statusText: 'Bad Request' });
 }
 
 const unauthorized = { status: 401, statusText: 'Unauthorized' };
@@ -193,12 +198,7 @@ describe('SessionStore', () => {
     const { session, http } = setUp();
 
     const loggingIn = session.logIn({ email: 'ann@example.com', password: 'wrong-password' });
-    http
-      .expectOne('api/login')
-      .flush(
-        { success: false, errors: ['Invalid credentials.'] },
-        { status: 400, statusText: 'Bad Request' },
-      );
+    refuse(http.expectOne('api/login'), 'Invalid credentials.');
 
     expect(await loggingIn).toEqual({ ok: false, message: 'Invalid credentials.' });
     expect(session.loggedIn()).toBe(false);
@@ -251,12 +251,7 @@ describe('SessionStore', () => {
     const { session, http } = setUp();
 
     const inviting = session.invite({ email: 'ann@example.com', name: 'Bo', message: '' });
-    http
-      .expectOne('api/commish/user/invite')
-      .flush(
-        { success: false, errors: ['Email already registered.'] },
-        { status: 400, statusText: 'Bad Request' },
-      );
+    refuse(http.expectOne('api/commish/user/invite'), 'Email already registered.');
 
     expect(await inviting).toEqual({ ok: false, message: 'Email already registered.' });
   });
@@ -286,12 +281,7 @@ describe('SessionStore', () => {
       const { session, http } = setUp();
 
       const registering = session.register(account);
-      http
-        .expectOne('api/register')
-        .flush(
-          { success: false, errors: ['Name already taken.'] },
-          { status: 400, statusText: 'Bad Request' },
-        );
+      refuse(http.expectOne('api/register'), 'Name already taken.');
 
       expect(await registering).toEqual({ ok: false, message: 'Name already taken.' });
     });
@@ -323,14 +313,94 @@ describe('SessionStore', () => {
       const { session, http } = setUp();
 
       const submitting = session.submitEmailVerificationKey(link);
-      http
-        .expectOne('api/emailVerification')
-        .flush(
-          { success: false, errors: ['Invalid link.'] },
-          { status: 400, statusText: 'Bad Request' },
-        );
+      refuse(http.expectOne('api/emailVerification'), 'Invalid link.');
 
       expect(await submitting).toEqual({ ok: false, message: 'Invalid link.' });
+    });
+  });
+
+  describe('requestPasswordReset', () => {
+    const request = { email: 'ann@example.com', recaptcha: 'r' };
+
+    it('asks for the Reset Key email without logging in (LOST-02)', async () => {
+      const { session, http } = setUp();
+
+      const requesting = session.requestPasswordReset(request);
+      const sent = http.expectOne('api/lostPassword');
+      expect(sent.request.body).toEqual({ _email: 'ann@example.com', _recaptcha: 'r' });
+      sent.flush({ success: true, errors: [] });
+
+      expect(await requesting).toEqual({ ok: true, value: undefined });
+      expect(session.loggedIn()).toBe(false);
+    });
+
+    it('gives the reason of a refused request', async () => {
+      const { session, http } = setUp();
+
+      const requesting = session.requestPasswordReset(request);
+      refuse(http.expectOne('api/lostPassword'), 'The reCAPTCHA failed.');
+
+      expect(await requesting).toEqual({ ok: false, message: 'The reCAPTCHA failed.' });
+    });
+  });
+
+  describe('checkResetKey', () => {
+    const link = { email: 'ann@example.com', key: 'the-key' };
+
+    it('accepts a valid Reset Key (RESET-01)', async () => {
+      const { session, http } = setUp();
+
+      const checking = session.checkResetKey(link);
+      const sent = http.expectOne(
+        (req) => req.url === 'api/checkResetKey' && req.params.get('_email') === link.email,
+      );
+      expect(sent.request.params.get('_resetKey')).toBe('the-key');
+      sent.flush({ success: true, errors: [] });
+
+      expect(await checking).toEqual({ ok: true, value: undefined });
+    });
+
+    it('refuses a wrong or used Reset Key (RESET-03)', async () => {
+      const { session, http } = setUp();
+
+      const checking = session.checkResetKey(link);
+      refuse(
+        http.expectOne((req) => req.url === 'api/checkResetKey'),
+        'Invalid Reset Key.',
+      );
+
+      expect(await checking).toEqual({ ok: false, message: 'Invalid Reset Key.' });
+    });
+  });
+
+  describe('setPassword', () => {
+    const link = { email: 'ann@example.com', key: 'the-key' };
+
+    it('sets the password and logs the user in (RESET-02)', async () => {
+      const { session, http } = setUp();
+
+      const resetting = session.setPassword(link, 'new-password');
+      const sent = http.expectOne('api/resetPassword');
+      expect(sent.request.body).toEqual({
+        _email: 'ann@example.com',
+        _resetKey: 'the-key',
+        _password: 'new-password',
+        _confirmPassword: 'new-password',
+      });
+      sent.flush({ success: true, errors: [], name: 'Ann', is_admin: false });
+
+      expect(await resetting).toEqual({ ok: true, value: { name: 'Ann', isAdmin: false } });
+      expect(session.user()).toEqual({ name: 'Ann', isAdmin: false });
+    });
+
+    it('stays logged out when the API refuses the password (RESET-05)', async () => {
+      const { session, http } = setUp();
+
+      const resetting = session.setPassword(link, 'new-password');
+      refuse(http.expectOne('api/resetPassword'), 'Password too weak.');
+
+      expect(await resetting).toEqual({ ok: false, message: 'Password too weak.' });
+      expect(session.loggedIn()).toBe(false);
     });
   });
 

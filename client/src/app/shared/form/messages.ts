@@ -19,6 +19,11 @@ export const NAME_MESSAGES = {
   maxLength: 'Name is too long',
 };
 
+export const CONFIRM_MESSAGES = {
+  required: 'You must confirm your password',
+  match: 'Passwords do not match.',
+};
+
 /** The rules of an email field, with the kinds of EMAIL_MESSAGES. */
 export function emailRules<TPathKind extends PathKind>(
   path: SchemaPath<string, SchemaPathRules.Supported, TPathKind>,
@@ -47,4 +52,15 @@ export function nameRules<TPathKind extends PathKind>(
   required(path);
   validate(path, ({ value }) => (value().trim() ? null : { kind: 'required' }));
   maxLength(path, 255);
+}
+
+/** The rules of a confirm field, with the kinds of CONFIRM_MESSAGES. It must match the password field. */
+export function confirmPasswordRules<TPathKind extends PathKind>(
+  path: SchemaPath<string, SchemaPathRules.Supported, TPathKind>,
+  password: SchemaPath<string, SchemaPathRules.Supported, PathKind>,
+): void {
+  required(path);
+  validate(path, ({ value, valueOf }) =>
+    value() === valueOf(password) ? null : { kind: 'match' },
+  );
 }

@@ -38,6 +38,11 @@ export interface EmailedKey {
   key: string;
 }
 
+/** The route values of an emailed link. A missing value becomes `''`. */
+export function emailedKey(email: string | undefined, key: string | undefined): EmailedKey {
+  return { email: email ?? '', key: key ?? '' };
+}
+
 /** What the Commissioner Registration form sends. */
 export interface NewAccount {
   email: string;
