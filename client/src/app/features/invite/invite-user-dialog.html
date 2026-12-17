@@ -1,0 +1,120 @@
+<!-- The first focus is on the heading, not on the Email field: leaving the field shows its message, which would move
+     Cancel away before the click lands -->
+<div class="modal-header">
+  <h2 cdkFocusInitial tabindex="-1">Invite New User</h2>
+</div>
+<div class="modal-body form-horizontal">
+  <div class="row">
+    <div class="col-xs-12">
+      <h4>
+        Have a pal that you want to start using Hoot Draft? Great, invite them to start drafting
+        today!
+      </h4>
+    </div>
+  </div>
+  <form class="v-offset-2" novalidate (submit)="$event.preventDefault(); invite()">
+    <fieldset>
+      <div class="row">
+        <div class="col-xs-12 v-offset-2">
+          <div class="form-group" [hdShowErrors]="inviteForm.email">
+            <div class="col-xs-3 text-right">
+              <label class="control-label" for="invite-email">
+                <span class="text-danger">*</span>&nbsp;Email
+              </label>
+            </div>
+            <div class="col-xs-8">
+              <input
+                id="invite-email"
+                type="email"
+                autocomplete="username"
+                placeholder="Email"
+                class="form-control"
+                [formField]="inviteForm.email"
+              />
+              <hd-field-errors [field]="inviteForm.email" [messages]="emailMessages" />
+            </div>
+            <div class="col-xs-1 text-center">
+              <i
+                class="fa fa-info-circle"
+                hdTooltip="You must choose an email that hasn't been used for other commish accounts."
+              ></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-xs-12 v-offset-2">
+          <div class="form-group" [hdShowErrors]="inviteForm.name">
+            <div class="col-xs-3 text-right">
+              <label class="control-label" for="invite-name">
+                <span class="text-danger">*</span>&nbsp;Name
+              </label>
+            </div>
+            <div class="col-xs-8">
+              <input
+                id="invite-name"
+                data-testid="invite-name"
+                autocomplete="nickname"
+                placeholder="Your friend's name"
+                class="form-control"
+                [formField]="inviteForm.name"
+              />
+              <hd-field-errors [field]="inviteForm.name" [messages]="nameMessages" />
+            </div>
+            <div class="col-xs-1 text-center">
+              <i
+                class="fa fa-info-circle"
+                hdTooltip="Choose a nickname for your pal - don't worry they can change it once they finish the sign up process."
+              ></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-xs-12 v-offset-2">
+          <div class="form-group" [hdShowErrors]="inviteForm.message">
+            <div class="col-xs-3 text-right">
+              <label class="control-label" for="invite-message"> &nbsp;Message (optional) </label>
+            </div>
+            <div class="col-xs-8">
+              <input
+                id="invite-message"
+                data-testid="invite-message"
+                placeholder="Let your pal know why you're inviting them here..."
+                class="form-control"
+                [formField]="inviteForm.message"
+              />
+            </div>
+            <div class="col-xs-1 text-center">
+              <i
+                class="fa fa-info-circle"
+                hdTooltip="You don't want them to ignore the email - tell them why you're inviting them to use the app!"
+              ></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+  </form>
+</div>
+<div class="modal-footer">
+  <button
+    type="button"
+    class="btn btn-success"
+    [disabled]="inviteForm().invalid() || inProgress()"
+    (click)="invite()"
+  >
+    Invite
+  </button>
+  <!-- The space between the buttons, as in the AngularJS client -->
+  &ngsp;
+  <!-- Keeps the focus in the field, so no message appears and moves this button before the click lands -->
+  <button
+    type="button"
+    class="btn btn-default"
+    (mousedown)="$event.preventDefault()"
+    (click)="modal.dismiss()"
+  >
+    Cancel
+  </button>
+</div>

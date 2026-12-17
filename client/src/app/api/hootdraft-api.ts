@@ -32,6 +32,7 @@ import type {
   Commissioner,
   Credentials,
   EmailedKey,
+  Invitation,
   SessionUser,
   User,
   UserProfile,
@@ -212,7 +213,7 @@ export class HootDraftApi {
     );
   }
 
-  invite(invitation: { email: string; name: string; message: string }): Observable<void> {
+  invite(invitation: Invitation): Observable<void> {
     const body: api.ApiInviteRequest = invitation;
 
     return this.post<api.ApiResponse>('commish/user/invite', body).pipe(toVoid);

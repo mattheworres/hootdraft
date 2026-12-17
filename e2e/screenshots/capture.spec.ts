@@ -18,6 +18,7 @@ async function capture(browser: Browser, api: ApiSetup, baseURL: string, screen:
 
     const page = await context.newPage();
     await openRoute(page, screen.route, screen.loaded(page));
+    await screen.step?.(page);
     await page.waitForLoadState('networkidle');
     await page.evaluate(() => document.fonts.ready);
 

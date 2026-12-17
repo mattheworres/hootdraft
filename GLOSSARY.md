@@ -32,6 +32,10 @@ _Avoid_: Verified, unverified, verification (without "Email") in code, comments,
 The Admin's switch. A Disabled user cannot log in. Only an Admin changes it, and it is separate from Email Verified.
 _Avoid_: Blocked, active, inactive
 
+**Invitation**:
+A logged-in user's request that someone else join. It creates their user and emails them a link with a Reset Key, where they set a password.
+_Avoid_: Invite as a noun in code and docs. Text shown to users can say "invite".
+
 **Reset**:
 Choosing a new password through an emailed link, after a lost password request. The link carries the **Reset Key**, which is separate from the Email Verification Key, and a Reset never makes a user Email Verified.
 _Avoid_: Verification, verify

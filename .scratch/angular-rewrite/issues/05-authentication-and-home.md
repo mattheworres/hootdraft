@@ -6,7 +6,9 @@
 
 **Status:** ready-for-agent
 
-**Note:** One pull request for each route group of the inventory. Split this ticket by route group when the phase starts.
+**Sub-tickets:** `05a-login-session-and-navigation`, `05b-register-and-email-link`, `05c-lost-password-reset-and-invite-setup`, `05d-profile`, `05e-home`
+
+**Note:** One pull request for each route group of the inventory.
 
 - [ ] Login, register (with reCAPTCHA at its current version), the email link screen (`/verify`), lost password, Reset, invite setup, profile
 - [ ] The messages for an Email Unverified user and for a Disabled user match the API behavior

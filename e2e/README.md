@@ -161,7 +161,7 @@ Each function waits up to ten seconds for the email. `link` is the emailed link,
 
 ### Navigation: `helpers/navigation.ts`
 
-`userLink(page, name)` finds the link in the navigation that shows the logged-in user's name. `profileHeading(page)` finds the heading of the profile screen. `logoLink(page)` finds the logo link, which opens /home. `expectFooterHidden(page)` checks that the footer is hidden. Call it once the screen has loaded. `expectLoginRoute(page)` checks that the client went to the login screen. `adminMenuButton(page)` finds the **Admin Stuff** menu button, which only an Admin sees.
+`userLink(page, name)` finds the link in the navigation that shows the logged-in user's name. `profileHeading(page)` finds the heading of the profile screen. `logoLink(page)` finds the logo link, which opens /home. `inviteFriendLink(page)` finds the **Invite A Friend** link. `expectFooterHidden(page)` checks that the footer is hidden. Call it once the screen has loaded. `expectLoginRoute(page)` checks that the client went to the login screen. `adminMenuButton(page)` finds the **Admin Stuff** menu button, which only an Admin sees.
 
 `expectMenuLinksOpenRoutes(page, { linkByName, reopen }, routes)` selects each link of an open menu and checks its route. `routes` is a list of `{ link, url }`. `reopen` opens the menu again after each link.
 
@@ -320,7 +320,7 @@ Each pull request that moves screens to the new client does these steps:
    - Which screens you added to the report.
    - Each difference that remains in the report, with the reason. If none remains, say so.
 
-The tool captures a route as it loads. If a screen shows only after a click, such as a dialog, add an optional step for it to `ScreenState` in `screenshots/screens.ts`, and run it in `screenshots/capture.spec.ts` before the screenshot.
+The tool captures a route as it loads. If a screen shows only after a click, such as a dialog, give its `ScreenState` a `step`. The tool runs it before the screenshot.
 
 ### Add a screen
 
@@ -344,6 +344,7 @@ Add an entry to `SCREENS` in `screenshots/screens.ts`:
 | `route` | The route of the screen |
 | `user` | The logged-in viewer, from `registerCommissioner` or `registerAdmin`. Leave it out for an anonymous viewer |
 | `loaded` | A locator that is visible when the screen has its data. Use role, label, or `data-testid`, which both clients share |
+| `step` | Optional. Runs after `loaded`, for a screen that shows only after a click |
 | `mask` | Optional locators of areas that differ between two captures of one client, such as a running Pick Timer. The report paints them gray |
 
 For a Draft screen with no other state, `draftScreen(name, route, status)` in the same file does the same in one line.

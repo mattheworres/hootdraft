@@ -1,6 +1,8 @@
 import { inject } from '@angular/core';
 import type { CanActivateFn } from '@angular/router';
 import { Router } from '@angular/router';
+import { ToastStore } from '../shared/toast/toast.store';
+import { RouteHistoryStore } from './route-history.store';
 import { SessionStore } from './session.store';
 
 /**
@@ -11,6 +13,26 @@ export const sessionCheckedGuard: CanActivateFn = async () => {
   await inject(SessionStore).sessionChecked();
 
   return true;
+};
+
+/** An auth screen is for an anonymous viewer. A logged-in one is told so, and goes to the previous route. */
+export const anonymousGuard: CanActivateFn = async () => {
+  const session = inject(SessionStore);
+  const history = inject(RouteHistoryStore);
+  const toasts = inject(ToastStore);
+  const router = inject(Router);
+
+  await session.sessionChecked();
+
+  const user = session.user();
+
+  if (user === null) {
+    return true;
+  }
+
+  toasts.info(`Already logged in as ${user.name}.`, 'Logged In');
+
+  return router.parseUrl(history.previousUrl());
 };
 
 /** A Commissioner route needs a login. An anonymous viewer goes to /login (W-01 in docs/flow-inventory.md). */

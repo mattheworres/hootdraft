@@ -1,5 +1,11 @@
 import type { CanActivateFn, Route, Routes } from '@angular/router';
-import { adminGuard, commissionerGuard, sessionCheckedGuard } from './session/guards';
+import {
+  adminGuard,
+  anonymousGuard,
+  commissionerGuard,
+  sessionCheckedGuard,
+} from './session/guards';
+import type { ScreenData } from './shared/current-url';
 
 /** The routes with one of these guards need a login. The other routes are public. */
 const LOGIN_GUARDS: CanActivateFn[] = [commissionerGuard, adminGuard];
@@ -12,19 +18,24 @@ function screen(
   path: string,
   name: string,
   canActivate: CanActivateFn[] = [],
-  { usesWholeScreen = false } = {},
+  { usesWholeScreen = false, authRoute = false } = {},
 ): Route {
+  const data: ScreenData = {
+    screen: name,
+    requiresLogin: canActivate.some((guard) => LOGIN_GUARDS.includes(guard)),
+    usesWholeScreen,
+    authRoute,
+  };
+
   return {
     path,
     loadComponent: () => import('./features/placeholder/placeholder'),
-    data: {
-      screen: name,
-      requiresLogin: canActivate.some((guard) => LOGIN_GUARDS.includes(guard)),
-      usesWholeScreen,
-    },
+    data,
     canActivate,
   };
 }
+
+const AUTH_ROUTE_DATA: ScreenData = { authRoute: true };
 
 /** An optional email and key, `/x/:email?/:key?` in the AngularJS router, is three routes here. */
 function withOptionalEmailAndKey(
@@ -33,9 +44,9 @@ function withOptionalEmailAndKey(
   canActivate: CanActivateFn[] = [],
 ): Route[] {
   return [
-    screen(path, name, canActivate),
-    screen(`${path}/:email`, name, canActivate),
-    screen(`${path}/:email/:key`, name, canActivate),
+    screen(path, name, canActivate, AUTH_ROUTE_DATA),
+    screen(`${path}/:email`, name, canActivate, AUTH_ROUTE_DATA),
+    screen(`${path}/:email/:key`, name, canActivate, AUTH_ROUTE_DATA),
   ];
 }
 
@@ -44,12 +55,17 @@ export const routes: Routes = [
   screen('', 'Home', [sessionCheckedGuard]),
   screen('home', 'Home', [sessionCheckedGuard]),
 
-  screen('login', 'Login', [sessionCheckedGuard]),
-  screen('lostPassword', 'Lost Password', [sessionCheckedGuard]),
+  {
+    path: 'login',
+    loadComponent: () => import('./features/authentication/login'),
+    canActivate: [anonymousGuard],
+    data: AUTH_ROUTE_DATA,
+  },
+  screen('lostPassword', 'Lost Password', [sessionCheckedGuard], AUTH_ROUTE_DATA),
   ...withOptionalEmailAndKey('resetPassword', 'Reset Password', [sessionCheckedGuard]),
-  screen('register', 'Register', [sessionCheckedGuard]),
+  screen('register', 'Register', [sessionCheckedGuard], AUTH_ROUTE_DATA),
   ...withOptionalEmailAndKey('verify', 'Verify Email', [sessionCheckedGuard]),
-  screen('profile', 'Profile', [commissionerGuard]),
+  screen('profile', 'Profile', [commissionerGuard], AUTH_ROUTE_DATA),
   ...withOptionalEmailAndKey('inviteSetup', 'Invite Setup', [sessionCheckedGuard]),
 
   screen('draft/:draft_id', 'Draft'),
