@@ -52,7 +52,8 @@ npx playwright test --project=chromium --project=helpers # whole suite
 npx playwright test 5a-login           # one file
 npx playwright test -g LOGIN-02        # one inventory row
 npx playwright show-report             # the report of the last run
-# Each run also writes test-results/results.json: results per test and browser.
+# A whole-suite run writes test-results/results.json: results per test and browser. bin/check-e2e-fresh reads it.
+# Any other local run (a file, -g, another --project, --repeat-each) writes test-results-filtered/ and leaves it alone.
 npm run typecheck
 npm run format
 ```
@@ -315,8 +316,7 @@ Each pull request that moves screens to the new client does these steps:
 1. Add each screen of the route group to `SCREENS` (see [Add a screen](#add-a-screen)). Add one entry for each viewer and Draft status that changes the appearance. The rows of `docs/flow-inventory.md` list them. Keep the entries of earlier pull requests.
 2. Run the tool with the AngularJS client on both sides. Each new entry must show 0%.
 3. Run the tool against the new client. Fix each difference that you did not intend. The footer version text differs on each screen that shows the footer.
-4. Before the commit, give the human reviewer a write-up in your hand-off message. The reviewer commits the work and puts the write-up in the pull request description, so write it for a reader of the pull request, ready to paste. It states:
-   - What changed.
+4. Before the commit, give the human reviewer a write-up in your hand-off message, ready to paste into the pull request description. Follow "Pull request write-up" in `docs/writing-style.md`. It also states:
    - Which screens you added to the report.
    - Each difference that remains in the report, with the reason. If none remains, say so.
 

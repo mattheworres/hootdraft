@@ -5,7 +5,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat); case \"$input\" in *'\"stop_hook_active\":true'*) exit 0;; esac; cd \"$CLAUDE_PROJECT_DIR\" && bin/check-e2e-fresh"
+            "command": "input=$(cat); case \"$input\" in *'\"stop_hook_active\":true'*) exit 0;; esac; cd \"$CLAUDE_PROJECT_DIR\" && node bin/check-e2e-fresh"
+          },
+          {
+            "type": "command",
+            "command": "input=$(cat); case \"$input\" in *'\"stop_hook_active\":true'*) exit 0;; esac; cd \"$CLAUDE_PROJECT_DIR\" && { if command -v php >/dev/null; then php bin/check-terms; else docker compose exec -T php composer check-terms; fi; } >&2 || exit 2"
+          },
+          {
+            "type": "command",
+            "command": "input=$(cat); case \"$input\" in *'\"stop_hook_active\":true'*) exit 0;; esac; cd \"$CLAUDE_PROJECT_DIR\" && node bin/review-status"
           }
         ]
       }

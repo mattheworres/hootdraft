@@ -4,9 +4,27 @@ import { migratedRowsGrep } from './helpers/migrated-rows';
 
 const HELPER_TESTS = /helpers\.spec\.ts/;
 const onNewClient = clientUnderTest === 'angular';
-// Each client has its own results: bin/check-e2e-fresh reads the AngularJS run, which a run on the new client must
-// not delete
-const resultsDir = onNewClient ? 'test-results-angular' : 'test-results';
+
+// The same test as bin/check-e2e-fresh: only these two projects, and no other argument. Workers load this file
+// again with other arguments, so the main process decides once and passes the answer on in the environment.
+function isWholeSuiteRun(): boolean {
+  const args = process.argv.slice(2).filter((arg) => arg !== 'test');
+  const projects = args.filter((arg) => arg.startsWith('--project=')).sort();
+
+  return projects.join() === '--project=chromium,--project=helpers' && projects.length === args.length;
+}
+process.env.E2E_WHOLE_SUITE ??= isWholeSuiteRun() ? '1' : '0';
+
+// bin/check-e2e-fresh reads test-results/, so locally only a whole-suite run on AngularJS may replace it. CI runs
+// shards and uploads test-results/ from each.
+function resultsDirectory(): string {
+  if (onNewClient) {
+    return 'test-results-angular';
+  }
+
+  return process.env.CI || process.env.E2E_WHOLE_SUITE === '1' ? 'test-results' : 'test-results-filtered';
+}
+const resultsDir = resultsDirectory();
 
 export default defineConfig({
   testDir: './tests',

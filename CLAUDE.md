@@ -9,7 +9,7 @@ Run inside the php container.
 - Tests: `docker compose exec -T php composer test` (one file: add `-- tests/Functional/AuthenticationTest.php`)
 - PHPStan, glossary terms and tests together: `docker compose exec -T php composer check`
 - E2E tests: `npx playwright test --project=chromium --project=helpers` in `e2e/`. CI runs the other three browsers.
-- Hand-off: the whole E2E suite (above, no `-g` or file filter) runs after your last change to `e2e/` or client code, including fixes from code review and CodeScene. Any later edit means another run. `bin/check-e2e-fresh` verifies this; a Stop hook runs it.
+- Hand-off: the whole E2E suite (above, no `-g` or file filter) runs after your last change to `e2e/` or client code, including fixes from code review and CodeScene. Any later edit means another run. `bin/check-e2e-fresh` verifies this. A Stop hook runs it, `bin/check-terms`, and `bin/review-status`.
 - Edit files with the Edit tool by default, but you may use scripted replaces IF it replaces 3 or more Edit tool calls (but ensure the change isn't mangled). You do _not_ need to report this to the human reviewer.
 - When working through a markdown ticket, tick the boxes for work completed as it is completed. Prior to handing work over, change the status to `awaiting-human-review`. The human reviewer will change it to completed. Never set completed yourself (agent). If a ticket already says completed, the reviewer set it: leave the status and the file location as they are. Subissues moved to `completed-subissues/` can be assumed to also be the work of a human reviewer, not to be undone by the agent.
 - Commits will be blocked.
@@ -37,7 +37,11 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 In the `mattpocock-skills:implement` skill, run the CodeScene `code_health_review` tool before the `code-review` skill. Plan the refactors from its Code Health findings together with the review findings.
 
-In the `mattpocock-skills:code-review` skill, number every actionable finding with one scheme, 1–N, across both axes. Keep the Standards and Spec sections separate. Use bullets only for notes that need no action.
+### Code review
+
+In the `mattpocock-skills:code-review` skill, number every actionable finding with one scheme, 1–N, across both axes. Keep the Standards and Spec sections separate. Use bullets only for notes that need no action. The implementer ticks the ticket and sets its status after the review, so review the ticket's scope, not its boxes or status.
+
+Give the findings to the maintainer as a review file: see `docs/agents/review-decisions.md`.
 
 ## CodeScene MCP
 

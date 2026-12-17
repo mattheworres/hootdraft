@@ -57,6 +57,25 @@ These rules add to the Google guide or replace part of it.
 - Keep one route group, or one unit of work of similar size, equal to one pull request. Each pull request must leave the app in a working state.
 - Record each sidestep under "Known compromises".
 
+### Pull request write-up
+
+The maintainer pastes the write-up into the pull request description. A reviewer skims it to decide where to look in the diff. Write less: the ticket, the diff, and the review file hold the detail.
+
+1. Start with one sentence that says what the pull request does.
+2. Under **What changed**, write at most five bullets of one line each, with no sub-bullets. Name what a user or the API can now do. Leave out how the code does it.
+3. Under **Check this**, list only what needs the reviewer: a decision, a risk, a change outside the ticket, or a deploy step. If nothing does, leave out the heading.
+4. Write the test results on one line. Give numbers only for a failure or a skip.
+5. Put the review decisions in a collapsed block, one line for each item with its outcome:
+
+   ```markdown
+   <details><summary>Review decisions (11 done, 1 changed, 1 dropped)</summary>
+
+   - 1. Idle poll throws: done.
+   - 10. Draft Password header name: changed, kept hard-coded.
+
+   </details>
+   ```
+
 ### Architecture decision records
 
 - Name the file `NNNN-short-title.md` in `docs/adr/`.
