@@ -19,5 +19,6 @@
 - [ ] The inventory rows of each route group pass on the new client in four browsers and are marked as migrated
 - [ ] Mark the rows that ticket 05a left unmigrated: LOGIN-03, LOGIN-04, LOGIN-13, NAV-08
 - [ ] BOARD-01 sends the viewer from a screen that is not an auth route. `RouteHistoryStore` only answers for auth screens and their guards: give it the route before the current one (W-06)
+- [ ] BOARD-08 ("Time's up!" when the Pick Timer reaches zero) failed once on Edge in CI (run 49934713384, pull request 151) and passed 15 of 15 times in Chromium. It sets the timer on the database clock and moves the Playwright clock, so a slow runner can pull them apart. When the Draft Board moves, find out if the test is flaky: repeat it with `--repeat-each` in each browser, and in CI. If it is, remove the cause, so the test does not depend on the two clocks agreeing. Do not retry it or mark it flaky
 - [ ] Each pull request adds its screens to the screenshot report and reviews the differences. Follow "When you migrate a route group" in `e2e/README.md`
 - [ ] Before the commit, give the human reviewer a write-up of what changed and of each remaining screenshot difference. The reviewer puts it in the pull request description. See step 4 of "When you migrate a route group" in `e2e/README.md`

@@ -7,6 +7,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
   host: {
     class: 'toggle-switch',
     role: 'radio',
+    tabindex: '0',
     '[attr.aria-checked]': 'checked()',
     '[attr.aria-label]': 'knobLabel()',
     '(click)': 'toggle()',

@@ -265,6 +265,24 @@ test('LOGIN-14 an API error on the login request gives a toast with the status',
   });
 });
 
+test('LOGIN-15 Tab moves through the form in the order of the screen', async ({ page, browserName }) => {
+  knownFailureOnAngularJs('W-49');
+  // Safari on macOS skips links when the viewer presses Tab, unless the viewer turns that on
+  test.skip(browserName === 'webkit' && process.platform === 'darwin', 'WebKit on macOS does not Tab to links');
+
+  await page.goto('/login');
+  await expect(emailField(page)).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Lost password?' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(passwordField(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('login-show-password')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(loginButton(page)).toBeFocused();
+});
+
 test('NAV-01 an anonymous viewer sees the logo and the login button', async ({ page }) => {
   await page.goto('/home');
 

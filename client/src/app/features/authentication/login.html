@@ -1,5 +1,3 @@
-<!-- The tab order of the AngularJS client: the fields and Login first, then Lost password? and Show -->
-<!-- eslint-disable @angular-eslint/template/no-positive-tabindex -->
 <div>
   <div class="container-fluid">
     <div class="row">
@@ -27,7 +25,6 @@
                       type="email"
                       class="form-control"
                       placeholder="Email"
-                      tabindex="1"
                       hdAutofocus
                       [formField]="loginForm.email"
                     />
@@ -52,7 +49,6 @@
                            link away before the click lands (W-35 in docs/flow-inventory.md) -->
                       <a
                         routerLink="/lostPassword"
-                        tabindex="4"
                         (mousedown)="$event.preventDefault()"
                         >Lost password?</a
                       >
@@ -65,7 +61,6 @@
                       autocomplete="current-password"
                       class="form-control"
                       placeholder="Password"
-                      tabindex="2"
                       [type]="showPassword() ? 'text' : 'password'"
                       [formField]="loginForm.password"
                     />
@@ -79,7 +74,6 @@
                     <hd-toggle-switch
                       data-testid="login-show-password"
                       knobLabel="Show"
-                      tabindex="5"
                       [(checked)]="showPassword"
                     />
                   </div>
@@ -91,7 +85,6 @@
                 <button
                   type="submit"
                   class="btn btn-primary btn-large"
-                  tabindex="3"
                   [disabled]="inProgress()"
                 >
                   Login&nbsp;
