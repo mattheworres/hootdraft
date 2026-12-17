@@ -13,6 +13,7 @@ Run inside the php container.
 - Edit files with the Edit tool by default, but you may use scripted replaces IF it replaces 3 or more Edit tool calls (but ensure the change isn't mangled). You do _not_ need to report this to the human reviewer.
 - When working through a markdown ticket, tick the boxes for work completed as it is completed. Prior to handing work over, change the status to `awaiting-human-review`. The human reviewer will change it to completed. Never set completed yourself (agent). If a ticket already says completed, the reviewer set it: leave the status and the file location as they are. Subissues moved to `completed-subissues/` can be assumed to also be the work of a human reviewer, not to be undone by the agent.
 - Commits will be blocked.
+- Never run `git add -N`. Git GUI cannot stage an intent-to-add file. To show new files in a diff for review, stage them with `git add`, or list them with `git ls-files --others --exclude-standard`.
 
 ## Comments
 

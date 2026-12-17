@@ -261,6 +261,79 @@ describe('SessionStore', () => {
     expect(await inviting).toEqual({ invited: false, message: 'Email already registered.' });
   });
 
+  describe('register', () => {
+    const account = { email: 'bo@example.com', name: 'Bo', password: 'a-password', recaptcha: 'r' };
+
+    it('registers an account without logging in (REG-02)', async () => {
+      const { session, http } = setUp();
+
+      const registering = session.register(account);
+      const request = http.expectOne('api/register');
+      expect(request.request.body).toEqual({
+        _email: 'bo@example.com',
+        _name: 'Bo',
+        _password: 'a-password',
+        _confirmPassword: 'a-password',
+        _recaptcha: 'r',
+      });
+      request.flush({ success: true, errors: [] });
+
+      expect(await registering).toEqual({ registered: true });
+      expect(session.loggedIn()).toBe(false);
+    });
+
+    it('gives the reason of a refused registration (REG-07)', async () => {
+      const { session, http } = setUp();
+
+      const registering = session.register(account);
+      http
+        .expectOne('api/register')
+        .flush(
+          { success: false, errors: ['Name already taken.'] },
+          { status: 400, statusText: 'Bad Request' },
+        );
+
+      expect(await registering).toEqual({ registered: false, message: 'Name already taken.' });
+    });
+  });
+
+  describe('verifyEmail', () => {
+    const link = { email: 'ann@example.com', key: 'the-key' };
+
+    it('gives the user of the new session, who is logged in once it starts (VERIFY-01)', async () => {
+      const { session, http } = setUp();
+
+      const verifying = session.verifyEmail(link);
+      const request = http.expectOne('api/emailVerification');
+      expect(request.request.body).toEqual({
+        _email: 'ann@example.com',
+        _emailVerificationKey: 'the-key',
+      });
+      request.flush({ success: true, errors: [], name: 'Ann', is_admin: false });
+      const result = await verifying;
+
+      expect(result).toEqual({ emailVerified: true, user: { name: 'Ann', isAdmin: false } });
+      expect(session.loggedIn()).toBe(false);
+
+      session.startSession({ name: 'Ann', isAdmin: false });
+      expect(session.user()).toEqual({ name: 'Ann', isAdmin: false });
+    });
+
+    it('gives the reason of a refused Email Verification Key (VERIFY-02)', async () => {
+      const { session, http } = setUp();
+
+      const verifying = session.verifyEmail(link);
+      http
+        .expectOne('api/emailVerification')
+        .flush(
+          { success: false, errors: ['Invalid link.'] },
+          { status: 400, statusText: 'Bad Request' },
+        );
+
+      expect(await verifying).toEqual({ emailVerified: false, message: 'Invalid link.' });
+    });
+  });
+
   it('leaves an ended session to the shared message when an invitation finds it (W-33)', async () => {
     const tab = await reloadedLoggedInTab();
 

@@ -26,7 +26,7 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "less",
-            "assets": [],
+            "assets": [{ "glob": "**/*", "input": "public" }],
             "styles": [
               "src/styles/style.less",
               "src/styles/legacy.css",

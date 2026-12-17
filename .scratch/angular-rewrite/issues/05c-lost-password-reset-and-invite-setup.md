@@ -11,6 +11,7 @@
 - [ ] Invite setup screen, with the same checks
 - [ ] A logged-in viewer who opens one of these routes goes to the previous route (`anonymousGuard`)
 - [ ] The HTML layout matches the AngularJS templates, except for Angular-specific details
+- [ ] Login and register submit their forms in the same way (`inProgress`, the working modal, clear the toasts, await the store). If a form of this route group copies it, move the steps to a shared helper that each form calls (05b review, finding 1)
 - [ ] Unit tests for store logic, written test-first
 - [ ] The inventory rows of this route group pass on the new client in four browsers and are marked as migrated
 - [ ] The screens are in the screenshot report and the differences are reviewed. Follow "When you migrate a route group" in `e2e/README.md`

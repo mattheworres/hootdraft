@@ -1,12 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { form, FormField, maxLength, minLength, required } from '@angular/forms/signals';
+import { form, FormField } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { RouteHistoryStore } from '../../session/route-history.store';
 import { SessionStore } from '../../session/session.store';
 import { Autofocus } from '../../shared/form/autofocus';
 import { FieldErrors } from '../../shared/form/field-errors';
 import { ShowErrors } from '../../shared/form/show-errors';
-import { EMAIL_MESSAGES, emailRules, PASSWORD_MESSAGES } from '../../shared/form/messages';
+import {
+  EMAIL_MESSAGES,
+  emailRules,
+  PASSWORD_MESSAGES,
+  passwordRules,
+} from '../../shared/form/messages';
 import { WorkingModalService } from '../../shared/modal/working-modal';
 import { ToastStore } from '../../shared/toast/toast.store';
 import { ToggleSwitch } from '../../shared/toggle-switch/toggle-switch';
@@ -33,9 +38,7 @@ export default class Login {
   private readonly credentials = signal({ email: '', password: '' });
   protected readonly loginForm = form(this.credentials, (path) => {
     emailRules(path.email);
-    required(path.password);
-    minLength(path.password, 8);
-    maxLength(path.password, 255);
+    passwordRules(path.password);
   });
 
   protected async submit(event: Event): Promise<void> {

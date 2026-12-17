@@ -238,11 +238,12 @@ test('BOARD-08 the flip clock is replaced by "Time\'s up!" when the pick timer r
 }) => {
   const commissioner = await setup.registerCommissioner();
   const draft = await timedDraft(setup, commissioner, 600);
-  await setDraftStartTime(draft.id, { seconds: 595 });
+  // 15 seconds remain: the helper waits 2 of them for the API cache, and a loaded runner needs the rest to open the board
+  await setDraftStartTime(draft.id, { seconds: 585 });
   await openBoardWithClock(page, draft);
   await expect(pickTimer(page)).toBeVisible();
 
-  await page.clock.runFor(10_000);
+  await page.clock.runFor(20_000);
 
   await expectTimeUp(page, draft.managers[0].name);
   await expect(pickTimer(page)).toBeHidden();

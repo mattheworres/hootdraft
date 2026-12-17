@@ -12,7 +12,7 @@ import {
 import { firstValueFrom, timeout } from 'rxjs';
 import { apiErrorMessage, isUnauthorized } from '../api/api-errors';
 import { HootDraftApi } from '../api/hootdraft-api';
-import type { Credentials, Invitation, SessionUser } from '../domain/user';
+import type { Credentials, EmailedKey, Invitation, NewAccount, SessionUser } from '../domain/user';
 import { screenData } from '../shared/current-url';
 import { ToastStore } from '../shared/toast/toast.store';
 
@@ -21,6 +21,11 @@ const STORAGE_KEY = 'hootdraft.sessionUser';
 const SESSION_CHECK_TIMEOUT_MS = 10_000;
 
 export type LoginResult = { loggedIn: true } | { loggedIn: false; message: string };
+
+export type RegisterResult = { registered: true } | { registered: false; message: string };
+
+export type VerifyEmailResult =
+  { emailVerified: true; user: SessionUser } | { emailVerified: false; message: string };
 
 /** A null message: the session ended, and the shared message says so (NAV-06 in docs/flow-inventory.md). */
 export type InviteResult = { invited: true } | { invited: false; message: string | null };
@@ -94,7 +99,9 @@ export const SessionStore = signalStore(
        * what it knew: the user of a reloaded tab, or nobody. A session that did end then gets a 401 at the next request.
        */
       checkSession(): Promise<void> {
-        store._checked.promise = firstValueFrom(api.me().pipe(timeout(SESSION_CHECK_TIMEOUT_MS))).then(
+        store._checked.promise = firstValueFrom(
+          api.me().pipe(timeout(SESSION_CHECK_TIMEOUT_MS)),
+        ).then(
           (user) => store._setUser(user),
           (error: unknown) => {
             if (isUnauthorized(error)) {
@@ -142,4 +149,31 @@ export const SessionStore = signalStore(
       },
     }),
   ),
+  withMethods((store, api = inject(HootDraftApi)) => ({
+    async register(account: NewAccount): Promise<RegisterResult> {
+      try {
+        await firstValueFrom(api.register(account));
+
+        return { registered: true };
+      } catch (error) {
+        return { registered: false, message: refusal(error) };
+      }
+    },
+
+    /** The API starts the login session. The client shows it only when the screen calls startSession. */
+    async verifyEmail(link: EmailedKey): Promise<VerifyEmailResult> {
+      try {
+        return {
+          emailVerified: true,
+          user: await firstValueFrom(api.submitEmailVerificationKey(link)),
+        };
+      } catch (error) {
+        return { emailVerified: false, message: refusal(error) };
+      }
+    },
+
+    startSession(user: SessionUser): void {
+      store._setUser(user);
+    },
+  })),
 );
