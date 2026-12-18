@@ -32,4 +32,4 @@ npm run lint        # angular-eslint
 - A component reads signals and calls store methods. It never subscribes to an Observable. RxJS stays in the stores and in `src/app/api/`.
 - No zone.js. Fix a change detection problem in the signal.
 - Ask the maintainer before you add a package. See `AngularRewrite.md`, Section 2.1, item 9.
-- Unit tests are for stores and pure logic, written test-first. Components have no unit tests: the E2E suite in `e2e/` covers them.
+- Unit tests are for stores and pure logic, written test-first. Components need no unit tests: the E2E suite in `e2e/` covers them. A component test may cover an outcome that the E2E suite can't reach yet, such as PROFILE-02, which needs the Draft screen.

@@ -34,6 +34,7 @@ import type {
   EmailedKey,
   Invitation,
   NewAccount,
+  ProfileChange,
   SessionUser,
   User,
   UserProfile,
@@ -189,13 +190,13 @@ export class HootDraftApi {
     return this.get<api.ApiProfile>('commish/profile').pipe(map(toUserProfile));
   }
 
-  /** True in the answer when the change ends the login session, for a new email that is Email Unverified. */
-  updateProfile(change: {
-    email: string;
-    name: string;
-    password: string;
-    newPassword: string;
-  }): Observable<{ endsLoginSession: boolean }> {
+  /**
+   * `endsLoginSession` is true when the change ends the login session. `emailSent` is true for a new email, which
+   * is Email Unverified until the viewer follows the link in the email.
+   */
+  updateProfile(
+    change: ProfileChange,
+  ): Observable<{ endsLoginSession: boolean; emailSent: boolean }> {
     const body: api.ApiProfileRequest = {
       _email: change.email,
       _name: change.name,
@@ -205,7 +206,10 @@ export class HootDraftApi {
     };
 
     return this.put<api.ApiProfileResponse>('commish/profile', body).pipe(
-      map((response) => ({ endsLoginSession: response.invalidateLogin === true })),
+      map((response) => ({
+        endsLoginSession: response.invalidateLogin === true,
+        emailSent: response.sendEmail === true,
+      })),
     );
   }
 

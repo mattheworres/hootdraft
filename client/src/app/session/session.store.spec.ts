@@ -404,6 +404,100 @@ describe('SessionStore', () => {
     });
   });
 
+  describe('profile', () => {
+    const change = {
+      email: 'ann@example.com',
+      name: 'Ann B',
+      password: 'old-password',
+      newPassword: '',
+    };
+
+    async function loggedInTab() {
+      const tab = await reloadedLoggedInTab();
+      tab.session.startSession({ name: 'Ann', isAdmin: false });
+
+      return tab;
+    }
+
+    it('loads the profile of the logged-in user (PROFILE-01)', async () => {
+      const { session, http } = setUp();
+
+      const loading = session.loadProfile();
+      http.expectOne('api/commish/profile').flush({ id: 7, email: 'ann@example.com', name: 'Ann' });
+
+      expect(await loading).toEqual({
+        ok: true,
+        value: { id: 7, email: 'ann@example.com', name: 'Ann' },
+      });
+    });
+
+    it('gives the reason of a refused profile request (PROFILE-08)', async () => {
+      const { session, http } = setUp();
+
+      const loading = session.loadProfile();
+      refuse(http.expectOne('api/commish/profile'), 'No profile.');
+
+      expect(await loading).toEqual({ ok: false, message: 'No profile.' });
+    });
+
+    it('updates the name and shows it in the navigation (PROFILE-02)', async () => {
+      const { session, http } = await loggedInTab();
+
+      const updating = session.updateProfile(change);
+      const request = http.expectOne({ method: 'PUT', url: 'api/commish/profile' });
+      expect(request.request.body).toEqual({
+        _email: 'ann@example.com',
+        _name: 'Ann B',
+        _password: 'old-password',
+        _newPassword: '',
+        _newConfirmedPassword: '',
+      });
+      request.flush({ success: true, errors: [] });
+
+      expect(await updating).toEqual({ ok: true, value: 'saved' });
+      expect(session.user()).toEqual({ name: 'Ann B', isAdmin: false });
+    });
+
+    it('logs the user out after a new password (PROFILE-03)', async () => {
+      const { session, http } = await loggedInTab();
+
+      const updating = session.updateProfile({ ...change, newPassword: 'new-password' });
+      const request = http.expectOne('api/commish/profile');
+      expect(request.request.body).toEqual(
+        expect.objectContaining({
+          _newPassword: 'new-password',
+          _newConfirmedPassword: 'new-password',
+        }),
+      );
+      request.flush({ success: true, errors: [], invalidateLogin: true });
+
+      expect(await updating).toEqual({ ok: true, value: 'passwordChanged' });
+      expect(session.loggedIn()).toBe(false);
+    });
+
+    it('logs the user out after a new email, which the API verifies by email (PROFILE-05)', async () => {
+      const { session, http } = await loggedInTab();
+
+      const updating = session.updateProfile({ ...change, email: 'new@example.com' });
+      http
+        .expectOne('api/commish/profile')
+        .flush({ success: true, errors: [], invalidateLogin: true, sendEmail: true });
+
+      expect(await updating).toEqual({ ok: true, value: 'emailChanged' });
+      expect(session.loggedIn()).toBe(false);
+    });
+
+    it('gives the reason of a refused update and keeps the login (PROFILE-07)', async () => {
+      const { session, http } = await loggedInTab();
+
+      const updating = session.updateProfile(change);
+      refuse(http.expectOne('api/commish/profile'), 'Wrong password.');
+
+      expect(await updating).toEqual({ ok: false, message: 'Wrong password.' });
+      expect(session.user()).toEqual({ name: 'Ann', isAdmin: false });
+    });
+  });
+
   it('ends the session, with the shared message, when an invitation finds it ended (W-33)', async () => {
     const tab = await reloadedLoggedInTab();
 

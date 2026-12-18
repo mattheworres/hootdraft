@@ -170,6 +170,18 @@ export const SCREENS: Screen[] = [
       loaded: profileHeading,
     }),
   },
+  {
+    name: 'Profile, email change warning',
+    setup: async (api) => ({
+      route: '/profile',
+      user: await api.registerCommissioner(),
+      loaded: profileHeading,
+      step: async (page) => {
+        await emailField(page).fill('changed@example.com');
+        await page.getByTestId('email-change-warning').waitFor();
+      },
+    }),
+  },
   draftScreen('Draft, Complete', draftIndexRoute, 'Complete'),
   {
     name: 'Draft Board, In Progress',

@@ -1,0 +1,199 @@
+<div>
+  @if (loading()) {
+    <div class="container-fluid">
+      <hd-section-loading [show]="true" />
+    </div>
+  } @else {
+    <div class="container-fluid">
+      <div class="row">
+        <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+        <div class="col-xs-12 col-sm-12 col-md-10">
+          <h2 class="text-center">Update User Profile</h2>
+        </div>
+        <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+      </div>
+      <div class="row">
+        <div class="col-xs-1 col-sm-2 col-md-3">&nbsp;</div>
+        <div class="col-xs-10 col-sm-8 col-md-6">
+          <form class="form-horizontal" novalidate (submit)="submit($event)">
+            <fieldset>
+              <div class="row">
+                <div class="col-xs-12 v-offset-2">
+                  <div class="form-group" [hdShowErrors]="profileForm.email">
+                    <div class="col-xs-3 text-right">
+                      <label class="control-label" for="profile-email">
+                        <span class="text-danger">*</span>&nbsp;Email
+                      </label>
+                    </div>
+                    <div class="col-xs-8">
+                      <input
+                        id="profile-email"
+                        autocomplete="username"
+                        type="email"
+                        class="form-control"
+                        placeholder="Email"
+                        hdAutofocus
+                        [formField]="profileForm.email"
+                      />
+                      <hd-field-errors [field]="profileForm.email" [messages]="emailMessages" />
+                    </div>
+                    <div class="col-xs-1 text-center">
+                      <i
+                        class="fa fa-info-circle"
+                        hdTooltip="You must choose an email that hasn't been used for other commish accounts. If you change the email address your account is associated with, you'll need access to that account in order to verify the address."
+                      ></i>
+                    </div>
+                  </div>
+                  @if (emailChangeWarningShown()) {
+                    <div class="form-group">
+                      <div class="col-xs-8 col-xs-offset-3">
+                        <div
+                          class="alert alert-warning email-change-warning"
+                          role="alert"
+                          data-testid="email-change-warning"
+                        >
+                          <strong>Heads up:</strong> if you change to a new email address, you will
+                          be logged out. You must then verify the new email address by clicking the
+                          link we email to the new address, before you can log in again.
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-12 v-offset-2">
+                  <div class="form-group" [hdShowErrors]="profileForm.name">
+                    <div class="col-xs-3 text-right">
+                      <label class="control-label" for="profile-name">
+                        <span class="text-danger">*</span>&nbsp;Name
+                      </label>
+                    </div>
+                    <div class="col-xs-8">
+                      <input
+                        id="profile-name"
+                        data-testid="profile-name"
+                        autocomplete="nickname"
+                        class="form-control"
+                        placeholder="Your name (for display)"
+                        [formField]="profileForm.name"
+                      />
+                      <hd-field-errors [field]="profileForm.name" [messages]="nameMessages" />
+                    </div>
+                    <div class="col-xs-1 text-center">
+                      <i
+                        class="fa fa-info-circle"
+                        hdTooltip="Choose a nickname or a name you're commonly referred to as - this is what the other managers in your league will use to find your drafts. Cannot use the same name as any other commissioners."
+                      ></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-12 v-offset-1">
+                  <div class="form-group" [hdShowErrors]="profileForm.password">
+                    <div class="col-xs-3 text-right">
+                      <label class="control-label" for="profile-password">
+                        <span class="text-danger">*</span>&nbsp;Current Password
+                      </label>
+                    </div>
+                    <div class="col-xs-6">
+                      <input
+                        id="profile-password"
+                        data-testid="profile-current-password"
+                        autocomplete="current-password"
+                        class="form-control"
+                        placeholder="Current password (for security, you know)"
+                        [type]="showPassword() ? 'text' : 'password'"
+                        [formField]="profileForm.password"
+                      />
+                      <hd-field-errors
+                        [field]="profileForm.password"
+                        [messages]="passwordMessages"
+                      />
+                    </div>
+                    <div class="col-xs-1 col-xs-offset-2 text-center">
+                      <i
+                        class="fa fa-info-circle"
+                        hdTooltip="Before you can update your profile info, we ask that you provide your current password as an extra security measure for your account. You can supply a new password in the next 2 boxes if you wish to change it - otherwise leave them blank to keep your same password."
+                      ></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-12 v-offset-1">
+                  <div class="form-group" [hdShowErrors]="profileForm.newPassword">
+                    <div class="col-xs-3 text-right">
+                      <label class="control-label" for="profile-new-password">New Password</label>
+                    </div>
+                    <div class="col-xs-6">
+                      <input
+                        id="profile-new-password"
+                        autocomplete="new-password"
+                        class="form-control"
+                        placeholder="Enter your new password"
+                        [type]="showPassword() ? 'text' : 'password'"
+                        [formField]="profileForm.newPassword"
+                      />
+                      <hd-field-errors
+                        [field]="profileForm.newPassword"
+                        [messages]="newPasswordMessages"
+                      />
+                    </div>
+                    <div class="col-xs-3 text-right">
+                      <hd-toggle-switch
+                        data-testid="profile-show-password"
+                        knobLabel="Show"
+                        [(checked)]="showPassword"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-12 v-offset-1">
+                  <div class="form-group" [hdShowErrors]="profileForm.newConfirmed">
+                    <div class="col-xs-3 text-right">
+                      <label class="control-label" for="profile-new-confirmed">
+                        Confirm New Password
+                      </label>
+                    </div>
+                    <div class="col-xs-6">
+                      <input
+                        id="profile-new-confirmed"
+                        autocomplete="new-password"
+                        class="form-control"
+                        placeholder="Confirm your new password"
+                        [type]="showPassword() ? 'text' : 'password'"
+                        [formField]="profileForm.newConfirmed"
+                      />
+                      <hd-field-errors
+                        [field]="profileForm.newConfirmed"
+                        [messages]="newConfirmMessages"
+                      />
+                    </div>
+                    <div class="col-xs-1 col-xs-offset-2 text-center">
+                      <i
+                        class="fa fa-info-circle"
+                        hdTooltip="Tip: only provide a new password if you wish to change your current password. If you lose your password in the future, we can help you set a new one with the forgotten password process (available on the login screen)"
+                      ></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xs-6 col-xs-offset-3 text-center v-offset-2">
+                  <button type="submit" class="btn btn-primary btn-block" [disabled]="!canSubmit()">
+                    <i class="fa fa-floppy-o"></i>&nbsp;&nbsp; Update User Profile
+                  </button>
+                </div>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+        <div class="col-xs-1 col-sm-2 col-md-3">&nbsp;</div>
+      </div>
+    </div>
+  }
+</div>

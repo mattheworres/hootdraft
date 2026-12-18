@@ -22,6 +22,7 @@ verification-without-email | e2e/* | VERIFY-0
 verification-without-email | client/src/app/features/authentication/verify-email.html | *
 verification-without-email | client/src/app/features/authentication/register.html | you must verify the email address
 verification-without-email | client/src/app/features/authentication/register.html | will verify your email address
+verification-without-email | client/src/app/features/authentication/profile.html | then verify the new email address
 
 # --- Not a Depth Chart --------------------------------------------------------------------------------------------
 # The display name of a Pro Player league.

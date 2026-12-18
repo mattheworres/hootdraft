@@ -12,4 +12,4 @@
 - [ ] The inventory rows pass on the new client in four browsers and are marked as migrated
 - [ ] Mark the row that ticket 05a left unmigrated: NAV-06
 - [ ] Each pull request adds its screens to the screenshot report and reviews the differences. Follow "When you migrate a route group" in `e2e/README.md`
-- [ ] Before the commit, give the human reviewer a write-up of what changed and of each remaining screenshot difference. The reviewer puts it in the pull request description. See step 4 of "When you migrate a route group" in `e2e/README.md`
+- [ ] Before the commit, give the human reviewer a commit message that also serves as the pull request description, and state each remaining screenshot difference in the hand-off message. See step 4 of "When you migrate a route group" in `e2e/README.md`
