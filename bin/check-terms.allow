@@ -24,10 +24,6 @@ verification-without-email | client/src/app/features/authentication/register.htm
 verification-without-email | client/src/app/features/authentication/register.html | will verify your email address
 verification-without-email | client/src/app/features/authentication/profile.html | then verify the new email address
 
-# --- Not a Depth Chart --------------------------------------------------------------------------------------------
-# The display name of a Pro Player league.
-roster-lineup | src/Domain/Repositories/DraftDataRepository.php | Extended Rosters
-
 # --- "token" means the removed login JWT, not an emailed key -------------------------------------------------------
 token | src/Domain/Services/LoginUserService.php | Token minting is gone
 token | src/Controller/AuthenticationController.php | return a token any more

@@ -4,6 +4,7 @@ namespace HootDraft\Controller;
 
 use HootDraft\Domain\Entities\LoginUser;
 use HootDraft\Domain\Models\HootDraftResponse;
+use HootDraft\Domain\Models\RegistrationRequest;
 use HootDraft\Domain\Repositories\LoginUserRepository;
 use HootDraft\Domain\Services\LoginUserService;
 use HootDraft\Domain\Services\RecaptchaVerifier;
@@ -78,13 +79,13 @@ class AuthenticationController
       return $failure;
     }
 
-    $validity = $this->validator->IsRegistrationUserValid(
+    $validity = $this->validator->IsRegistrationUserValid(new RegistrationRequest(
       $payload->getString('_password'),
       $payload->getString('_confirmPassword'),
       $payload->getString('_email'),
       $payload->getString('_name'),
       $payload->getString('_recaptcha'),
-    );
+    ));
 
     if (!$validity->success) {
       return new JsonResponse($validity, Response::HTTP_BAD_REQUEST);

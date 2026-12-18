@@ -9,33 +9,15 @@ class LoginUserRepository {
   }
 
   public function Load($email) {
-    $user = new LoginUser();
     $email = strtolower($email);
 
-    $load_stmt = $this->pdo->prepare("SELECT * FROM users WHERE email = ? LIMIT 1");
-    $load_stmt->setFetchMode(\PDO::FETCH_INTO, $user);
-
-    if (!$load_stmt->execute([$email]) || !$load_stmt->fetch()) {
-      throw new \Exception(sprintf('Email "%s" does not exist.', $email));
-    }
-
-    return $user;
+    return $this->fetchUser("SELECT * FROM users WHERE email = ? LIMIT 1", $email, sprintf('Email "%s" does not exist.', $email));
   }
 
   public function LoadById($id) {
-    $user = new LoginUser();
-
     $id = (int)$id;
 
-    $load_stmt = $this->pdo->prepare("SELECT * FROM users WHERE id = ? LIMIT 1");
-    $load_stmt->setFetchMode(\PDO::FETCH_INTO, $user);
-    $load_stmt->bindParam(1, $id);
-
-    if (!$load_stmt->execute() || !$load_stmt->fetch()) {
-      throw new \Exception(sprintf('User #%s does not exist.', $id));
-    }
-
-    return $user;
+    return $this->fetchUser("SELECT * FROM users WHERE id = ? LIMIT 1", $id, sprintf('User #%s does not exist.', $id));
   }
 
   /** Every user without the password, salt, reset key and email verification key. Admin only. */
@@ -78,17 +60,9 @@ class LoginUserRepository {
 
   /** Public view of a commissioner: id and name only. */
   public function LoadPublicById($id) {
-    $user = new LoginUser();
-
     $id = (int)$id;
 
-    $load_stmt = $this->pdo->prepare("SELECT id, name FROM users WHERE id = ? LIMIT 1");
-    $load_stmt->setFetchMode(\PDO::FETCH_INTO, $user);
-    $load_stmt->bindParam(1, $id);
-
-    if (!$load_stmt->execute() || !$load_stmt->fetch()) {
-      throw new \Exception(sprintf('User #%s does not exist.', $id));
-    }
+    $user = $this->fetchUser("SELECT id, name FROM users WHERE id = ? LIMIT 1", $id, sprintf('User #%s does not exist.', $id));
 
     return $this->_ScrubPublicUser($user);
   }
@@ -215,31 +189,11 @@ class LoginUserRepository {
   }
 
   public function NameIsUnique($name, $id = null) {
-    $name = strtolower($name);
-
-    if ($id == null) {
-      $name_stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE name LIKE ? LIMIT 1");
-      $name_stmt->execute([$name]);
-    } else {
-      $name_stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE name LIKE ? AND id <> ? LIMIT 1");
-      $name_stmt->execute([$name, $id]);
-    }
-
-    return $name_stmt->fetch() === false;
+    return !$this->rowExists("name LIKE ?", strtolower($name), $id);
   }
 
   public function EmailExists($email, $id = null) {
-    $email = strtolower($email);
-
-    if ($id == null) {
-      $email_stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE email = ? LIMIT 1");
-      $email_stmt->execute([$email]);
-    } else {
-      $email_stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE email = ? AND id <> ? LIMIT 1");
-      $email_stmt->execute([$email, $id]);
-    }
-
-    return $email_stmt->fetch() !== false;
+    return $this->rowExists("email = ?", strtolower($email), $id);
   }
 
   /** True for a user who is Enabled and Email Verified: the only kind who may Reset a password. */
@@ -257,19 +211,46 @@ class LoginUserRepository {
 
   /** True when the Reset Key is the one issued to this email and was issued no more than $maxAgeSeconds ago. */
   public function ResetKeyMatches($email, $resetKey, int $maxAgeSeconds) {
-    return $this->keyMatches('resetKey', 'resetKeyCreated', $email, $resetKey, $maxAgeSeconds);
+    return $this->keyMatches(['resetKey', 'resetKeyCreated'], $email, $resetKey, $maxAgeSeconds);
   }
 
   /** True when the Email Verification Key is the one issued to this email and was issued no more than $maxAgeSeconds ago. */
   public function EmailVerificationKeyMatches($email, $emailVerificationKey, int $maxAgeSeconds) {
-    return $this->keyMatches('emailVerificationKey', 'emailVerificationKeyCreated', $email, $emailVerificationKey, $maxAgeSeconds);
+    return $this->keyMatches(['emailVerificationKey', 'emailVerificationKeyCreated'], $email, $emailVerificationKey, $maxAgeSeconds);
+  }
+
+  /** The one user the query finds, or an Exception with $notFoundMessage. */
+  private function fetchUser(string $sql, $value, string $notFoundMessage): LoginUser {
+    $user = new LoginUser();
+
+    $load_stmt = $this->pdo->prepare($sql);
+    $load_stmt->setFetchMode(\PDO::FETCH_INTO, $user);
+
+    if (!$load_stmt->execute([$value]) || !$load_stmt->fetch()) {
+      throw new \Exception($notFoundMessage);
+    }
+
+    return $user;
+  }
+
+  /** $condition is a fixed fragment of SQL from the callers above, never user input. */
+  private function rowExists(string $condition, string $value, $excludeId): bool {
+    $exclusion = $excludeId == null ? '' : ' AND id <> ?';
+    $stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE $condition$exclusion LIMIT 1");
+    $stmt->execute($excludeId == null ? [$value] : [$value, $excludeId]);
+
+    return $stmt->fetch() !== false;
   }
 
   /**
    * The key is compared here rather than in SQL so the comparison is constant time.
    * The column names are never user input: only the two callers above pass them.
+   *
+   * @param array{0: string, 1: string} $columns The key column and the column holding when it was issued
    */
-  private function keyMatches(string $keyColumn, string $createdColumn, $email, $key, int $maxAgeSeconds) {
+  private function keyMatches(array $columns, $email, $key, int $maxAgeSeconds) {
+    [$keyColumn, $createdColumn] = $columns;
+
     $key_stmt = $this->pdo->prepare("SELECT $keyColumn AS storedKey,
         ($createdColumn IS NOT NULL AND $createdColumn > UTC_TIMESTAMP() - INTERVAL ? SECOND) AS fresh
         FROM users WHERE email = ? LIMIT 1");

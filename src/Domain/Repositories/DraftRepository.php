@@ -3,133 +3,39 @@ namespace HootDraft\Domain\Repositories;
 
 use HootDraft\Domain\Entities\Draft;
 use HootDraft\Domain\Services\DatabaseCacheService;
-use HootDraft\Domain\Services\DraftService;
-use HootDraft\Domain\Services\ClientTimeFormatter;
-use HootDraft\Security\CurrentUser;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use HootDraft\Domain\Services\DraftPresenter;
 
 class DraftRepository {
   public function __construct(
     private \PDO $pdo,
     private DatabaseCacheService $cache,
-    private ClientTimeFormatter $timeFormatter,
     private DraftDataRepository $draftData,
     private DepthChartPositionRepository $depthChartPositions,
-    private CurrentUser $currentUser,
-    // DraftService needs this repository too (GetCurrentPick, and the orchestration methods in 4.3)
-    #[Autowire(service: DraftService::class, lazy: true)] private DraftService $draftService,
+    private DraftPresenter $presenter,
   ) {
   }
 
   public function GetPublicDrafts($password = '') {
-    $draft_stmt = $this->pdo->prepare("SELECT d.*, u.Name AS commish_name FROM draft d
-      LEFT OUTER JOIN users u
-      ON d.commish_id = u.id
-      ORDER BY draft_create_time DESC");
-
-    $draft_stmt->setFetchMode(\PDO::FETCH_CLASS, Draft::class);
-
-    $currentUser = $this->currentUser->get();
-
-    if (!$draft_stmt->execute()) {
-      throw new \Exception("Unable to load drafts.");
-    }
-
-    $drafts = array();
-
-    while ($draft = $draft_stmt->fetch()) {
-      $draft = $this->NormalizeDraftTimesAndStatuses($draft);
-      $draft = $this->SetSecurityProperties($currentUser, $draft, $password);
-
-      $drafts[] = $draft;
-    }
-
-    return $drafts;
+    return $this->FetchDrafts('', [], fn(Draft $draft) => $this->presenter->ForViewer($draft, (string) $password));
   }
 
   public function GetPublicDraftsByCommish($commish_id, $password = '') {
-    $commish_id = (int)$commish_id;
-
-    $draftStatement = $this->pdo->prepare("SELECT d.*, u.Name AS commish_name FROM draft d
-    LEFT OUTER JOIN users u
-    ON d.commish_id = u.id
-    WHERE commish_id = ?
-    ORDER BY draft_create_time DESC");
-
-    $draftStatement->setFetchMode(\PDO::FETCH_CLASS, Draft::class);
-    $draftStatement->bindParam(1, $commish_id);
-
-    if (!$draftStatement->execute()) {
-      throw new \Exception("Unable to load drafts.");
-    }
-
-    $currentUser = $this->currentUser->get();
-
-    $drafts = array();
-
-    while ($draft = $draftStatement->fetch()) {
-      $draft = $this->NormalizeDraftTimesAndStatuses($draft);
-      $draft = $this->SetSecurityProperties($currentUser, $draft, $password);
-
-      $drafts[] = $draft;
-    }
-
-    return $drafts;
+    return $this->FetchDrafts('WHERE commish_id = ?', [(int)$commish_id], fn(Draft $draft) => $this->presenter->ForViewer($draft, (string) $password));
   }
 
   //Note: this method is to be used by admin section only
   public function GetAllDraftsByCommish($commish_id) {
-    $commish_id = (int)$commish_id;
+    return $this->FetchDrafts('WHERE commish_id = ?', [(int)$commish_id], function (Draft $draft) {
+      $this->presenter->FormatTimesForClient($draft);
 
-    $draftStatement = $this->pdo->prepare("SELECT d.*, u.Name AS commish_name FROM draft d
-    LEFT OUTER JOIN users u
-    ON d.commish_id = u.id
-    WHERE commish_id = ?
-    ORDER BY draft_create_time DESC");
-
-    $draftStatement->setFetchMode(\PDO::FETCH_CLASS, Draft::class);
-    $draftStatement->bindParam(1, $commish_id);
-
-    if (!$draftStatement->execute()) {
-      throw new \Exception("Unable to load drafts.");
-    }
-
-    $drafts = array();
-
-    while ($draft = $draftStatement->fetch()) {
-      $this->FormatDraftTimesForClient($draft);
-
-      $drafts[] = $draft;
-    }
-
-    return $drafts;
+      return $draft;
+    });
   }
 
   //Note: this method is to be used by admin section only
+  //Skipping the security call here as we have not passed a request in (thus no currentUser) and this is only called by admin
   public function GetAllCompletedDrafts() {
-    $draftStatement = $this->pdo->prepare("SELECT d.*, u.Name AS commish_name FROM draft d
-      LEFT OUTER JOIN users u
-      ON d.commish_id = u.id
-      WHERE d.draft_status = ?
-      ORDER BY draft_create_time DESC");
-    $draftStatement->bindValue(1, Draft::STATUS_COMPLETE);
-
-    $draftStatement->setFetchMode(\PDO::FETCH_CLASS, Draft::class);
-
-    if (!$draftStatement->execute()) {
-      throw new \Exception("Unable to load drafts.");
-    }
-
-    $drafts = array();
-
-    while ($draft = $draftStatement->fetch()) {
-      $draft = $this->NormalizeDraftTimesAndStatuses($draft);
-      //Skipping security call here as we have not passed a request in (thus no currentUser) and this is only called by admin
-
-      $drafts[] = $draft;
-    }
-
-    return $drafts;
+    return $this->FetchDrafts('WHERE d.draft_status = ?', [Draft::STATUS_COMPLETE], fn(Draft $draft) => $this->presenter->Normalize($draft));
   }
 
   public function GetPublicDraft($id, $getDraftData = false, $password = '') {
@@ -143,10 +49,7 @@ class DraftRepository {
       $this->SetCachedDraft($draft);
     }
 
-    $currentUser = $this->currentUser->get();
-
-    $draft = $this->NormalizeDraftTimesAndStatuses($draft);
-    $draft = $this->SetSecurityProperties($currentUser, $draft, $password);
+    $draft = $this->presenter->ForViewer($draft, (string) $password);
 
     if ($getDraftData && !$draft->is_locked) {
       $draft->sports = $this->draftData->GetLeagues();
@@ -246,82 +149,42 @@ class DraftRepository {
   }
 
   public function UpdateStatus(Draft $draft) {
-    $status_stmt = $this->pdo->prepare("UPDATE draft
-      SET draft_status = ? WHERE draft_id = ?");
-
-    $status_stmt->bindParam(1, $draft->draft_status);
-    $status_stmt->bindParam(2, $draft->draft_id);
-
-    if (!$status_stmt->execute()) {
-      throw new \Exception("Unable to update draft status.");
-    }
-
-    $this->ResetDraftCache($draft->draft_id);
-
-    return $draft;
+    return $this->UpdateDraftRow("UPDATE draft SET draft_status = ? WHERE draft_id = ?",
+      [$draft->draft_status, $draft->draft_id], "Unable to update draft status.", $draft);
   }
 
   public function UpdateStatsTimestamp(Draft $draft) {
-    $status_stmt = $this->pdo->prepare("UPDATE draft
-      SET draft_stats_generated = UTC_TIMESTAMP() WHERE draft_id = ?");
-
-    $status_stmt->bindParam(1, $draft->draft_id);
-
-    if (!$status_stmt->execute()) {
-      throw new \Exception("Unable to update draft's stats timestamp.");
-    }
-
-    $this->ResetDraftCache($draft->draft_id);
-
-    return $draft;
+    return $this->UpdateDraftRow("UPDATE draft SET draft_stats_generated = UTC_TIMESTAMP() WHERE draft_id = ?",
+      [$draft->draft_id], "Unable to update draft's stats timestamp.", $draft);
   }
 
   public function IncrementDraftCounter(Draft $draft) {
     $incrementedCounter = (int)$draft->draft_counter + 1;
 
-    $increment_stmt = $this->pdo->prepare("UPDATE draft
-      SET draft_counter = ? WHERE draft_id = ?");
-
-    $increment_stmt->bindParam(1, $incrementedCounter);
-    $increment_stmt->bindParam(2, $draft->draft_id);
-
-    if (!$increment_stmt->execute()) {
-      throw new \Exception("Unable to increment draft counter.");
-    }
-
-    $this->ResetDraftCache($draft->draft_id);
+    $this->UpdateDraftRow("UPDATE draft SET draft_counter = ? WHERE draft_id = ?",
+      [$incrementedCounter, $draft->draft_id], "Unable to increment draft counter.", $draft);
 
     return $incrementedCounter;
   }
 
   //$next_pick can't be type-hinted - can be null
   public function MoveDraftForward(Draft $draft, $next_pick) {
-    if ($next_pick !== null) {
-      $draft->draft_current_pick = (int)$next_pick->player_pick;
-      $draft->draft_current_round = (int)$next_pick->player_round;
-
-      $stmt = $this->pdo->prepare("UPDATE draft SET draft_current_pick = ?, draft_current_round = ? WHERE draft_id = ?");
-      $stmt->bindParam(1, $draft->draft_current_pick);
-      $stmt->bindParam(2, $draft->draft_current_round);
-      $stmt->bindParam(3, $draft->draft_id);
-
-      if (!$stmt->execute()) {
-        throw new \Exception("Unable to move draft forward.");
-      }
-    } else {
-      $draft->draft_status = Draft::STATUS_COMPLETE;
-      $stmt = $this->pdo->prepare("UPDATE draft SET draft_status = ?, draft_end_time = UTC_TIMESTAMP() WHERE draft_id = ?");
-      $stmt->bindParam(1, $draft->draft_status);
-      $stmt->bindParam(2, $draft->draft_id);
-
-      if (!$stmt->execute()) {
-        throw new \Exception("Unable to move draft forward.");
-      }
+    if ($next_pick === null) {
+      return $this->CompleteDraft($draft);
     }
 
-    $this->ResetDraftCache($draft->draft_id);
+    $draft->draft_current_pick = (int)$next_pick->player_pick;
+    $draft->draft_current_round = (int)$next_pick->player_round;
 
-    return $draft;
+    return $this->UpdateDraftRow("UPDATE draft SET draft_current_pick = ?, draft_current_round = ? WHERE draft_id = ?",
+      [$draft->draft_current_pick, $draft->draft_current_round, $draft->draft_id], "Unable to move draft forward.", $draft);
+  }
+
+  private function CompleteDraft(Draft $draft) {
+    $draft->draft_status = Draft::STATUS_COMPLETE;
+
+    return $this->UpdateDraftRow("UPDATE draft SET draft_status = ?, draft_end_time = UTC_TIMESTAMP() WHERE draft_id = ?",
+      [$draft->draft_status, $draft->draft_id], "Unable to move draft forward.", $draft);
   }
 
   //Used when we move a draft from "undrafted" to "in_progress":
@@ -329,18 +192,10 @@ class DraftRepository {
   //Sets the current pick and round to 1
   //Sets the draft start time to UTC now, nulls out end time
   public function SetDraftInProgress(Draft $draft) {
-    $reset_stmt = $this->pdo->prepare("UPDATE draft
+    $this->UpdateDraftRow("UPDATE draft
       SET draft_counter = 0, draft_current_pick = 1, draft_current_round = 1,
       draft_start_time = UTC_TIMESTAMP(), draft_end_time = NULL
-      WHERE draft_id = ?");
-
-    $reset_stmt->bindParam(1, $draft->draft_id);
-
-    if (!$reset_stmt->execute()) {
-      throw new \Exception("Unable to set draft to in progress.");
-    }
-
-    $this->ResetDraftCache($draft->draft_id);
+      WHERE draft_id = ?", [$draft->draft_id], "Unable to set draft to in progress.", $draft);
 
     return 0;
   }
@@ -426,33 +281,6 @@ class DraftRepository {
     $this->cache->DeleteCachedItem("draft$draft_id");
   }
 
-  private function ProtectPrivateDraft(Draft $draft) {
-    $draft->draft_sport = '';
-    $draft->setting_up = '';
-    $draft->in_progress = '';
-    $draft->complete = '';
-    $draft->draft_style = '';
-    $draft->draft_rounds = '';
-    $draft->draft_counter = '';
-    $draft->draft_start_time = null;
-    $draft->draft_end_time = null;
-    $draft->draft_current_pick = '';
-    $draft->draft_current_round = '';
-    $draft->draft_create_time = '';
-    $draft->draft_stats_generated = '';
-    $draft->nfl_extended = null;
-    $draft->sports = null;
-    $draft->styles = null;
-    $draft->statuses = null;
-    $draft->teams = null;
-    $draft->historical_teams = null;
-    $draft->positions = null;
-    $draft->using_depth_charts = null;
-    $draft->depthChartPositions = null;
-
-    return $draft;
-  }
-
   private function FetchPublicDraftById($id) {
     $draft = new Draft();
 
@@ -478,41 +306,36 @@ class DraftRepository {
     return $draft;
   }
 
-  private function NormalizeDraftTimesAndStatuses($draft) {
-    $draft->setting_up = $this->draftService->DraftSettingUp($draft);
-    $draft->in_progress = $this->draftService->DraftInProgress($draft);
-    $draft->complete = $this->draftService->DraftComplete($draft);
-
-    $draft->display_status = $this->draftService->GetDraftStatusDisplay($draft);
-
-    $this->FormatDraftTimesForClient($draft);
-
-    return $draft;
-  }
-
-  private function FormatDraftTimesForClient(Draft $draft): void {
-    $draft->draft_create_time = $this->timeFormatter->MarkAsUtc($draft->draft_create_time);
-    $draft->draft_start_time = $this->timeFormatter->MarkAsUtc($draft->draft_start_time);
-    $draft->draft_end_time = $this->timeFormatter->MarkAsUtc($draft->draft_end_time);
-  }
-
-  private function SetSecurityProperties($currentUser, $draft, $password) {
-    $currentUserOwnsIt = !empty($currentUser) && $draft->commish_id == $currentUser->getId();
-    $currentUserIsAdmin = !empty($currentUser) && $currentUser->isAdmin();
-
-    $draft->draft_visible = empty($draft->draft_password);
-    $draft->commish_editable = $currentUserOwnsIt || $currentUserIsAdmin;
-    $draft->is_locked = false;
-
-    if (!$draft->commish_editable && !$draft->draft_visible && !hash_equals((string) $draft->draft_password, (string) $password)) {
-      $draft->is_locked = true;
-      $draft->draft_status = 'locked';
-      $draft->display_status = 'Locked';
-      $draft = $this->ProtectPrivateDraft($draft);
+  /** Runs a write against one draft row, then drops its cached copy. */
+  private function UpdateDraftRow(string $sql, array $values, string $errorMessage, Draft $draft) {
+    if (!$this->pdo->prepare($sql)->execute($values)) {
+      throw new \Exception($errorMessage);
     }
 
-    unset($draft->draft_password);
+    $this->ResetDraftCache($draft->draft_id);
 
     return $draft;
+  }
+
+  private function FetchDrafts(string $where, array $params, callable $present): array {
+    $draftStatement = $this->pdo->prepare("SELECT d.*, u.Name AS commish_name FROM draft d
+      LEFT OUTER JOIN users u
+      ON d.commish_id = u.id
+      $where
+      ORDER BY draft_create_time DESC");
+
+    $draftStatement->setFetchMode(\PDO::FETCH_CLASS, Draft::class);
+
+    if (!$draftStatement->execute($params)) {
+      throw new \Exception("Unable to load drafts.");
+    }
+
+    $drafts = array();
+
+    while ($draft = $draftStatement->fetch()) {
+      $drafts[] = $present($draft);
+    }
+
+    return $drafts;
   }
 }

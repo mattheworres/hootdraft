@@ -4,6 +4,7 @@ namespace HootDraft\Tests\Unit\Domain;
 
 use HootDraft\Domain\Entities\DepthChartPosition;
 use HootDraft\Domain\Models\DepthChartPositionCreateModel;
+use HootDraft\Domain\Repositories\DepthChartPositionRepository;
 use HootDraft\Domain\Repositories\DraftDataRepository;
 use HootDraft\Domain\Validators\DepthChartPositionValidator;
 use PHPUnit\Framework\TestCase;
@@ -14,7 +15,7 @@ class DepthChartPositionValidatorTest extends TestCase
 
   protected function setUp(): void
   {
-    $this->sut = new DepthChartPositionValidator(new DraftDataRepository());
+    $this->sut = new DepthChartPositionValidator(new DraftDataRepository(), $this->createStub(DepthChartPositionRepository::class));
   }
 
   private function model(array $slotsByPosition): DepthChartPositionCreateModel

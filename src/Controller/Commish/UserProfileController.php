@@ -4,6 +4,7 @@ namespace HootDraft\Controller\Commish;
 
 use HootDraft\Domain\Entities\LoginUser;
 use HootDraft\Domain\Models\HootDraftResponse;
+use HootDraft\Domain\Models\ProfileUpdateRequest;
 use HootDraft\Domain\Models\UserProfile;
 use HootDraft\Domain\Services\LoginUserService;
 use HootDraft\Domain\Services\UsersInvitationService;
@@ -46,14 +47,13 @@ class UserProfileController
     $email = $payload->getString('_email');
     $name = $payload->getString('_name');
 
-    $validity = $this->validator->IsUserProfileUpdateValid(
-      $user,
+    $validity = $this->validator->IsUserProfileUpdateValid($user, new ProfileUpdateRequest(
       $email,
       $name,
       $payload->getString('_password'),
       $payload->getString('_newPassword'),
       $payload->getString('_newConfirmedPassword'),
-    );
+    ));
 
     if (!$validity->success) {
       return new JsonResponse($validity, Response::HTTP_BAD_REQUEST);

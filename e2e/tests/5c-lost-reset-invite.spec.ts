@@ -11,7 +11,7 @@ import {
 import { failApiRequest, holdApiResponses, recordApiRequests } from '../helpers/intercept';
 import { userLink } from '../helpers/navigation';
 import { linkPath, readResetKey, withWrongKey } from '../helpers/mailpit';
-import { completeRecaptcha, recaptchaCheckbox } from '../helpers/recaptcha';
+import { completeRecaptcha, gotoRecaptchaScreen, recaptchaCheckbox } from '../helpers/recaptcha';
 import { expect, test } from '../helpers/test';
 import { expectAlreadyLoggedInToast, expectToast, SERVER_ERROR_TOAST } from '../helpers/toast';
 
@@ -162,7 +162,7 @@ async function expectValidationAndDisabledSubmit(page: Page, screen: PasswordScr
 }
 
 test('LOST-01 the lost password screen shows its heading, field, reCAPTCHA, and button', async ({ page }) => {
-  await page.goto('/lostPassword');
+  await gotoRecaptchaScreen(page, '/lostPassword');
 
   await expect(page.getByRole('heading', { name: 'Lost Password' })).toBeVisible();
   await expect(emailField(page)).toBeVisible();
@@ -173,7 +173,7 @@ test('LOST-01 the lost password screen shows its heading, field, reCAPTCHA, and 
 test('LOST-02 a complete form sends the lost password email', async ({ page, setup }) => {
   const user = await setup.registerCommissioner();
 
-  await page.goto('/lostPassword');
+  await gotoRecaptchaScreen(page, '/lostPassword');
   await emailField(page).fill(user.email);
   await completeRecaptcha(page);
   await resetPasswordButton(page).click();
@@ -188,7 +188,7 @@ test('LOST-02 a complete form sends the lost password email', async ({ page, set
 });
 
 test('LOST-03 the Email field shows its validation messages', async ({ page }) => {
-  await page.goto('/lostPassword');
+  await gotoRecaptchaScreen(page, '/lostPassword');
 
   await expectEmailValidationMessages(page);
 });
@@ -197,7 +197,7 @@ test('LOST-04 Reset Password is disabled until the reCAPTCHA is complete', async
   knownFailureOnAngularJs('W-18');
   const lostPasswordRequests = recordApiRequests(page, { path: 'lostPassword' });
 
-  await page.goto('/lostPassword');
+  await gotoRecaptchaScreen(page, '/lostPassword');
   await emailField(page).fill('someone@e2e.example');
 
   await expect(recaptchaCheckbox(page)).not.toBeChecked();

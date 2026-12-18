@@ -4,37 +4,31 @@ namespace HootDraft\Domain\Validators;
 use HootDraft\Domain\Entities\Draft;
 use HootDraft\Domain\Models\DepthChartPositionCreateModel;
 use HootDraft\Domain\Models\HootDraftResponse;
-use HootDraft\Domain\Repositories\DepthChartPositionRepository;
 use HootDraft\Domain\Repositories\DraftDataRepository;
 use HootDraft\Domain\Repositories\DraftRepository;
 use HootDraft\Domain\Repositories\ManagerRepository;
 use HootDraft\Domain\Services\DraftService;
-use HootDraft\Security\CurrentUser;
 use HootDraft\Security\User;
 use Symfony\Component\HttpFoundation\Request;
 
 class DraftValidator {
+  /** How long after a Draft completes that Picks and Trades can still be worked on. */
+  private const COMPLETE_GRACE_SECONDS = 600;
+
   public function __construct(
     private DraftRepository $draftRepository,
     private DraftDataRepository $draftData,
     private DraftService $draftService,
     private ManagerRepository $managers,
-    private DepthChartPositionRepository $depthChartPositions,
     private DepthChartPositionValidator $depthChartValidator,
-    private CurrentUser $currentUser,
   ) {
   }
 
-  public function DraftViewAccess($draft_id, Request $request): DraftViewAccess {
+  public function DraftViewAccess($draft_id, Request $request, ?User $current_user): DraftViewAccess {
     $draft = $this->draftRepository->Load($draft_id);
-    $current_user = $this->currentUser->get();
     $draft_password = (string) $request->headers->get(Draft::PASSWORD_HEADER, '');
 
-    if ($current_user != null && ($draft->commish_id == $current_user->getId() || $current_user->isAdmin())) {
-      return DraftViewAccess::Open;
-    }
-
-    if (empty($draft->draft_password)) {
+    if ($this->IsDraftEditableForUser($draft, $current_user) || empty($draft->draft_password)) {
       return DraftViewAccess::Open;
     }
 
@@ -46,22 +40,18 @@ class DraftValidator {
   }
 
   public function IsDraftEditableForUser(Draft $draft, ?User $current_user) {
-    if (!empty($current_user) && $draft->commish_id == $current_user->getId()) {
-      return true;
+    if (empty($current_user)) {
+      return false;
     }
 
-    if (!empty($current_user) && $current_user->isAdmin()) {
-      return true;
-    }
-
-    return false;
+    return $draft->commish_id == $current_user->getId() || $current_user->isAdmin();
   }
 
   /** $positions is null when the Draft does not use Depth Charts */
   public function IsDraftValidForCreate(Draft $draft, ?DepthChartPositionCreateModel $positions): HootDraftResponse {
     $validity = $this->IsDraftValidForCreateAndUpdate($draft);
 
-    return $validity->success ? $this->ArePositionsValid($positions) : $validity;
+    return $validity->success ? $this->depthChartValidator->ArePositionsValidOrAbsent($positions) : $validity;
   }
 
   /**
@@ -78,213 +68,154 @@ class DraftValidator {
     }
 
     if ($this->draftService->DraftSettingUp($draft)) {
-      return $this->ArePositionsValid($positions);
+      return $this->depthChartValidator->ArePositionsValidOrAbsent($positions);
     }
 
-    $unchanged = $storedUsingDepthCharts === $draft->UsesDepthCharts()
-      && ($positions === null || $positions->Matches($this->depthChartPositions->LoadAll((int) $draft->draft_id)));
-
-    return $unchanged
-      ? new HootDraftResponse(true)
-      : new HootDraftResponse(false, ['Depth chart settings can only change while the draft is setting up.']);
-  }
-
-  private function ArePositionsValid(?DepthChartPositionCreateModel $positions): HootDraftResponse {
-    return $positions === null
-      ? new HootDraftResponse(true)
-      : $this->depthChartValidator->AreDepthChartPositionsValid($positions);
+    return $this->depthChartValidator->AreSettingsUnchanged($draft, $positions, $storedUsingDepthCharts);
   }
 
   public function IsDraftValidForCreateAndUpdate(Draft $draft) {
-    $valid = true;
-    $errors = array();
-    $leagues = $this->draftData->GetLeagues();
-    $draft_styles = $this->draftData->GetStyles();
+    $errors = new ValidationErrors();
 
-    if (empty($draft->commish_id)
-      || empty($draft->draft_name)
-      || empty($draft->draft_sport)
-      || empty($draft->draft_style)) {
-      $errors[] = "One or more missing fields.";
-      $valid = false;
-    }
+    $this->ValidateRequiredFields($draft, $errors);
+    $this->ValidatePasswordLength($draft, $errors);
+    $this->ValidateNameLength($draft, $errors);
+    $this->ValidateSport($draft, $errors);
+    $this->ValidateStyle($draft, $errors);
+    $this->ValidateNameUnique($draft, $errors);
+    $this->ValidateRounds($draft, $errors);
 
-    if (!empty($draft->draft_password) && strlen($draft->draft_password) > 255) {
-      $errors[] = "Password is above maximum length.";
-      $valid = false;
-    }
-
-    if (strlen((string)$draft->draft_name) > 255) {
-      $errors[] = "Draft name is above maximum length";
-      $valid = false;
-    }
-
-    if (strlen((string)$draft->draft_sport) < 3 || strlen((string)$draft->draft_sport) > 4 || strlen($leagues[$draft->draft_sport] ?? '') == 0) {
-      $errors[] = "Draft sport is an invalid value.";
-      $valid = false;
-    }
-
-    if (!array_key_exists((string)$draft->draft_style, $draft_styles)) {
-
-      $errors[] = "Draft style is an invalid value.";
-      $valid = false;
-    }
-
-    if (!$this->draftRepository->NameIsUnique($draft->draft_name, $draft->draft_id)) {
-      $errors[] = "Draft name is already taken, please choose a different name.";
-      $valid = false;
-    }
-
-    if ($draft->draft_rounds < 1 || $draft->draft_rounds > 30) {
-      $errors[] = "Invalid number of draft rounds.";
-      $valid = false;
-    }
-
-    return new HootDraftResponse($valid, $errors);
+    return $errors->toResponse();
   }
 
   public function IsDraftStatusValid(Draft $draft, $old_status) {
-    $valid = true;
-    $errors = array();
-    $draft_statuses = $this->draftData->GetStatuses();
+    $errors = new ValidationErrors();
 
-    if ($old_status == Draft::STATUS_COMPLETE) {
-      $valid = false;
-      $errors[] = "The draft is completed, therefore its status cannot be changed.";
-    }
+    $this->ValidateStatusCanChange($draft, $old_status, $errors);
+    $this->ValidateStatusIsKnown($draft, $errors);
+    $this->ValidateManagersBeforeStart($draft, $errors);
 
-    if ($draft->draft_status == Draft::STATUS_COMPLETE) {
-      $valid = false;
-      $errors[] = "You cannot set the draft as completed manually.";
-    }
-
-    if (empty($draft->draft_status)) {
-      $errors[] = "One or more missing fields.";
-      $valid = false;
-    }
-
-    if (!array_key_exists((string) $draft->draft_status, $draft_statuses)) {
-      $errors[] = "Draft status is an invalid value.";
-      $valid = false;
-    }
-
-    if ($draft->draft_status == Draft::STATUS_IN_PROGRESS &&!$this->managers->DraftHasManagers($draft->draft_id)) {
-      $valid = false;
-      $errors[] = "A draft must have at least 2 managers before it can begin.";
-    }
-
-    return new HootDraftResponse($valid, $errors);
+    return $errors->toResponse();
   }
 
   public function IsDraftSettingUp(Draft $draft) {
-    $valid = true;
-    $errors = array();
-    $draft_statuses = $this->draftData->GetStatuses();
-    $current_status_text = strtolower($draft_statuses[$draft->draft_status] ?? '');
-    $is_setting_up = $this->draftService->DraftSettingUp($draft);
-
-    if (!$is_setting_up) {
-      $valid = false;
-      $errors[] = "Unable to work on draft #$draft->draft_id: draft is $current_status_text";
-    }
-
-    return new HootDraftResponse($valid, $errors);
+    return $this->RequireStatus($draft, $this->draftService->DraftSettingUp($draft));
   }
 
   public function IsDraftSettingUpOrInProgress(Draft $draft) {
-    $valid = true;
-    $errors = array();
-    $draft_statuses = $this->draftData->GetStatuses();
-    $current_status_text = strtolower($draft_statuses[$draft->draft_status] ?? '');
-    $is_setting_up = $this->draftService->DraftSettingUp($draft);
-    $is_in_progress = $this->draftService->DraftInProgress($draft);
-
-    if (!$is_setting_up && !$is_in_progress) {
-      $valid = false;
-      $errors[] = "Unable to work on draft #$draft->draft_id: draft is $current_status_text";
-    }
-
-    return new HootDraftResponse($valid, $errors);
+    return $this->RequireStatus($draft, $this->draftService->DraftSettingUp($draft) || $this->draftService->DraftInProgress($draft));
   }
 
   public function IsDraftInProgress(Draft $draft) {
-    $valid = true;
-    $errors = array();
-    $draft_statuses = $this->draftData->GetStatuses();
-    $current_status_text = strtolower($draft_statuses[$draft->draft_status] ?? '');
-    $is_in_progress = $this->draftService->DraftInProgress($draft);
-
-    if (!$is_in_progress) {
-      $valid = false;
-      $errors[] = "Unable to work on draft #$draft->draft_id: draft is $current_status_text";
-    }
-
-    return new HootDraftResponse($valid, $errors);
+    return $this->RequireStatus($draft, $this->draftService->DraftInProgress($draft));
   }
 
   public function IsDraftInProgressOrComplete(Draft $draft) {
-    $valid = true;
-    $errors = array();
-    $draft_statuses = $this->draftData->GetStatuses();
-    $current_status_text = strtolower($draft_statuses[$draft->draft_status] ?? '');
-    $is_in_progress = $this->draftService->DraftInProgress($draft);
-    $is_complete = $this->draftService->DraftComplete($draft);
-
-    if (!$is_complete && !$is_in_progress) {
-      $valid = false;
-      $errors[] = "Unable to work on draft #$draft->draft_id: draft is $current_status_text";
-    }
-
-    return new HootDraftResponse($valid, $errors);
+    return $this->RequireStatus($draft, $this->draftService->DraftInProgress($draft) || $this->draftService->DraftComplete($draft));
   }
 
   public function IsDraftInProgressOrCompletedInLessThanTen(Draft $draft) {
-    $valid = true;
-    $errors = array();
-    $draft_statuses = $this->draftData->GetStatuses();
-    $current_status_text = strtolower($draft_statuses[$draft->draft_status] ?? '');
-    $is_in_progress = $this->draftService->DraftInProgress($draft);
     $is_complete = $this->draftService->DraftComplete($draft);
-    $isLessThanTenMinutes = false;
 
-    if ($is_complete) {
-      $utc_timezone = new \DateTimeZone("UTC");
-      $now_utc = new \DateTime('now', $utc_timezone);
-      $end_time = new \DateTime($draft->draft_end_time, $utc_timezone);
-      $now_seconds = $now_utc->getTimestamp();
-      $end_seconds = $end_time->getTimestamp();
-      $seconds_elapsed = $now_seconds - $end_seconds;
-
-      if ($seconds_elapsed < 600) {
-        $isLessThanTenMinutes = true;
-      }
+    if ($is_complete && !$this->EndedWithinGracePeriod($draft)) {
+      return new HootDraftResponse(false, ["Unable to work on draft #$draft->draft_id: draft is complete and beyond the ten minute grace period."]);
     }
 
-    if (!$is_complete && !$is_in_progress) {
-      $valid = false;
-      $errors[] = "Unable to work on draft #$draft->draft_id: draft is $current_status_text";
-    }
-
-    if ($is_complete && !$isLessThanTenMinutes) {
-      $valid = false;
-      $errors[] = "Unable to work on draft #$draft->draft_id: draft is complete and beyond the ten minute grace period.";
-    }
-
-    return new HootDraftResponse($valid, $errors);
+    return $this->RequireStatus($draft, $is_complete || $this->draftService->DraftInProgress($draft));
   }
 
   public function IsDraftComplete(Draft $draft) {
-    $valid = true;
-    $errors = array();
-    $draft_statuses = $this->draftData->GetStatuses();
-    $current_status_text = strtolower($draft_statuses[$draft->draft_status] ?? '');
-    $is_complete = $this->draftService->DraftComplete($draft);
+    return $this->RequireStatus($draft, $this->draftService->DraftComplete($draft));
+  }
 
-    if (!$is_complete) {
-      $valid = false;
-      $errors[] = "Unable to work on draft #$draft->draft_id: draft is $current_status_text";
+  private function RequireStatus(Draft $draft, bool $allowed): HootDraftResponse {
+    $errors = new ValidationErrors();
+
+    if (!$allowed) {
+      $current_status_text = strtolower($this->draftData->GetStatuses()[$draft->draft_status] ?? '');
+      $errors->add("Unable to work on draft #$draft->draft_id: draft is $current_status_text");
     }
 
-    return new HootDraftResponse($valid, $errors);
+    return $errors->toResponse();
+  }
+
+  private function EndedWithinGracePeriod(Draft $draft): bool {
+    $end_time = new \DateTime($draft->draft_end_time, new \DateTimeZone("UTC"));
+
+    return time() - $end_time->getTimestamp() < self::COMPLETE_GRACE_SECONDS;
+  }
+
+  private function ValidateRequiredFields(Draft $draft, ValidationErrors $errors): void {
+    $required = [$draft->commish_id, $draft->draft_name, $draft->draft_sport, $draft->draft_style];
+
+    if (count(array_filter($required)) < count($required)) {
+      $errors->add("One or more missing fields.");
+    }
+  }
+
+  private function ValidatePasswordLength(Draft $draft, ValidationErrors $errors): void {
+    if (strlen((string) $draft->draft_password) > 255) {
+      $errors->add("Password is above maximum length.");
+    }
+  }
+
+  private function ValidateNameLength(Draft $draft, ValidationErrors $errors): void {
+    if (strlen((string) $draft->draft_name) > 255) {
+      $errors->add("Draft name is above maximum length");
+    }
+  }
+
+  private function ValidateSport(Draft $draft, ValidationErrors $errors): void {
+    $sport = (string) $draft->draft_sport;
+    $length_fits = strlen($sport) >= 3 && strlen($sport) <= 4;
+    $is_league = strlen($this->draftData->GetLeagues()[$sport] ?? '') > 0;
+
+    if (!$length_fits || !$is_league) {
+      $errors->add("Draft sport is an invalid value.");
+    }
+  }
+
+  private function ValidateStyle(Draft $draft, ValidationErrors $errors): void {
+    if (!array_key_exists((string) $draft->draft_style, $this->draftData->GetStyles())) {
+      $errors->add("Draft style is an invalid value.");
+    }
+  }
+
+  private function ValidateNameUnique(Draft $draft, ValidationErrors $errors): void {
+    if (!$this->draftRepository->NameIsUnique($draft->draft_name, $draft->draft_id)) {
+      $errors->add("Draft name is already taken, please choose a different name.");
+    }
+  }
+
+  private function ValidateRounds(Draft $draft, ValidationErrors $errors): void {
+    if ($draft->draft_rounds < 1 || $draft->draft_rounds > 30) {
+      $errors->add("Invalid number of draft rounds.");
+    }
+  }
+
+  private function ValidateStatusCanChange(Draft $draft, $old_status, ValidationErrors $errors): void {
+    if ($old_status == Draft::STATUS_COMPLETE) {
+      $errors->add("The draft is completed, therefore its status cannot be changed.");
+    }
+
+    if ($draft->draft_status == Draft::STATUS_COMPLETE) {
+      $errors->add("You cannot set the draft as completed manually.");
+    }
+  }
+
+  private function ValidateStatusIsKnown(Draft $draft, ValidationErrors $errors): void {
+    if (empty($draft->draft_status)) {
+      $errors->add("One or more missing fields.");
+    }
+
+    if (!array_key_exists((string) $draft->draft_status, $this->draftData->GetStatuses())) {
+      $errors->add("Draft status is an invalid value.");
+    }
+  }
+
+  private function ValidateManagersBeforeStart(Draft $draft, ValidationErrors $errors): void {
+    if ($draft->draft_status == Draft::STATUS_IN_PROGRESS && !$this->managers->DraftHasManagers($draft->draft_id)) {
+      $errors->add("A draft must have at least 2 managers before it can begin.");
+    }
   }
 }

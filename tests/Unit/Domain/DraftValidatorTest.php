@@ -19,7 +19,6 @@ use HootDraft\Domain\Services\TransactionService;
 use HootDraft\Domain\Validators\DepthChartPositionValidator;
 use HootDraft\Domain\Validators\DraftValidator;
 use HootDraft\Domain\Validators\DraftViewAccess;
-use HootDraft\Security\CurrentUser;
 use HootDraft\Security\User;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -29,24 +28,22 @@ use Symfony\Component\HttpFoundation\Request;
 class DraftValidatorTest extends TestCase
 {
   private DraftRepository&Stub $repository;
-  private CurrentUser $currentUser;
   private DraftValidator $sut;
 
   protected function setUp(): void
   {
     $data = new DraftDataRepository();
     $this->repository = $this->createStub(DraftRepository::class);
-    $this->currentUser = $this->createStub(CurrentUser::class);
-    $this->sut = $this->validator($this->repository, $data, $this->currentUser);
+    $this->sut = $this->validator($this->repository, $data);
   }
 
-  private function validator(DraftRepository $repository, DraftDataRepository $data, CurrentUser $currentUser, ?ManagerRepository $managers = null, ?DepthChartPositionRepository $positions = null): DraftValidator
+  private function validator(DraftRepository $repository, DraftDataRepository $data, ?ManagerRepository $managers = null, ?DepthChartPositionRepository $positions = null): DraftValidator
   {
     $managers ??= $this->createStub(ManagerRepository::class);
     $positions ??= $this->createStub(DepthChartPositionRepository::class);
     $service = new DraftService($data, $repository, $this->createStub(DepthChartPositionRepository::class), $managers, $this->createStub(RoundTimeRepository::class), $this->createStub(PickRepository::class), $this->createStub(TransactionService::class), $this->createStub(TradeRepository::class), $this->createStub(DraftStatsRepository::class), $this->createStub(LoggerInterface::class));
 
-    return new DraftValidator($repository, $data, $service, $managers, $positions, new DepthChartPositionValidator($data), $currentUser);
+    return new DraftValidator($repository, $data, $service, $managers, new DepthChartPositionValidator($data, $positions));
   }
 
   private function draft(array $props = []): Draft
@@ -77,16 +74,13 @@ class DraftValidatorTest extends TestCase
     // a stub keeps its first configuration, so each call gets fresh collaborators
     $repository = $this->createStub(DraftRepository::class);
     $repository->method('Load')->willReturn($draft);
-    $currentUser = $this->createStub(CurrentUser::class);
-    $currentUser->method('get')->willReturn($user);
-    $data = new DraftDataRepository();
-    $sut = $this->validator($repository, $data, $currentUser);
+    $sut = $this->validator($repository, new DraftDataRepository());
     $request = new Request();
     if ($password !== null) {
       $request->headers->set(Draft::PASSWORD_HEADER, $password);
     }
 
-    return $sut->DraftViewAccess(5, $request);
+    return $sut->DraftViewAccess(5, $request, $user);
   }
 
   public function testPublicDraftIsViewableByAnonymous(): void
@@ -192,7 +186,7 @@ class DraftValidatorTest extends TestCase
     $positions = $this->createStub(DepthChartPositionRepository::class);
     $positions->method('LoadAll')->willReturn($this->positions($stored)->positions);
 
-    return $this->validator($repository, new DraftDataRepository(), $this->currentUser, null, $positions);
+    return $this->validator($repository, new DraftDataRepository(), null, $positions);
   }
 
   public function testCreateChecksTheFieldsAndThenThePositions(): void
@@ -251,7 +245,7 @@ class DraftValidatorTest extends TestCase
   {
     $managers = $this->createStub(ManagerRepository::class);
     $managers->method('DraftHasManagers')->willReturn(false);
-    $sut = $this->validator($this->repository, new DraftDataRepository(), $this->currentUser, $managers);
+    $sut = $this->validator($this->repository, new DraftDataRepository(), $managers);
 
     $result = $sut->IsDraftStatusValid($this->draft(['draft_status' => 'in_progress']), 'undrafted');
 

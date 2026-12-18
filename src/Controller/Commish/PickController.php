@@ -11,7 +11,6 @@ use HootDraft\Domain\Services\PickService;
 use HootDraft\Domain\Validators\PickValidator;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /** Role (ROLE_COMMISH) comes from security.yaml; ownership of the draft from the commishEditableDraft check. */
@@ -40,30 +39,14 @@ class PickController
   #[Route('/commish/draft/{draft_id}/pick/{pick_id}', name: 'commish_pick_add', methods: ['POST'], defaults: ['_checks' => self::EDIT])]
   public function add(Request $request, string $draft_id, string $pick_id): JsonResponse
   {
-    return $this->savePick(
-      $request,
-      (int) $draft_id,
-      (int) $pick_id,
-      "Unable to add pick #",
-      fn (Draft $draft, Pick $pick) => $this->validator->IsPickValidForAdd($draft, $pick),
-      fn (Draft $draft, Pick $pick) => $this->service->AddPick($draft, $pick),
-      Response::HTTP_CREATED,
-    );
+    return $this->savePick($request, new PickKey((int) $draft_id, (int) $pick_id), PickChange::Add);
   }
 
   /** Kept from 4.5: an update also saves through PickRepository::AddPick (PHP8Rewrite.md, "Kept 1:1"). */
   #[Route('/commish/draft/{draft_id}/pick/{pick_id}', name: 'commish_pick_update', methods: ['PUT'], defaults: ['_checks' => self::EDIT])]
   public function update(Request $request, string $draft_id, string $pick_id): JsonResponse
   {
-    return $this->savePick(
-      $request,
-      (int) $draft_id,
-      (int) $pick_id,
-      "Unable to edit pick #",
-      fn (Draft $draft, Pick $pick) => $this->validator->IsPickValidForUpdate($draft, $pick),
-      fn (Draft $draft, Pick $pick) => $this->service->UpdatePick($draft, $pick),
-      Response::HTTP_OK,
-    );
+    return $this->savePick($request, new PickKey((int) $draft_id, (int) $pick_id), PickChange::Update);
   }
 
   #[Route('/commish/draft/{draft_id}/picks/alreadyDrafted', name: 'commish_picks_already_drafted', methods: ['GET'], defaults: ['_checks' => self::EDIT])]
@@ -116,36 +99,47 @@ class PickController
     return new JsonResponse($response, $response->responseType());
   }
 
-  /**
-   * The path add and update share: load the pick, put the commissioner's entry on it, validate it, then save it.
-   *
-   * @param callable(Draft, Pick): HootDraftResponse $validate
-   * @param callable(Draft, Pick): HootDraftResponse $save
-   */
-  private function savePick(Request $request, int $draft_id, int $pick_id, string $loadError, callable $validate, callable $save, int $successStatus): JsonResponse
+  /** The path add and update share: load the pick, put the commissioner's entry on it, validate it, then save it. */
+  private function savePick(Request $request, PickKey $key, PickChange $change): JsonResponse
   {
-    $draft = $this->drafts->Load($draft_id);
+    $draft = $this->drafts->Load($key->draftId);
 
     try {
-      $pick = $this->picks->Load($pick_id);
+      $pick = $this->picks->Load($key->pickId);
 
       $this->fillPick($request, $pick);
     } catch (\Exception $e) {
       $response = new HootDraftResponse(false, array());
-      $response->errors[] = $loadError . $pick_id;
+      $response->errors[] = $change->loadError() . $key->pickId;
 
       return new JsonResponse($response, $response->responseType());
     }
 
-    $validity = $validate($draft, $pick);
+    $validity = $this->validate($change, $draft, $pick);
 
     if (!$validity->success) {
       return new JsonResponse($validity, $validity->responseType());
     }
 
-    $response = $save($draft, $pick);
+    $response = $this->store($change, $draft, $pick);
 
-    return new JsonResponse($response, $response->responseType($successStatus));
+    return new JsonResponse($response, $response->responseType($change->successStatus()));
+  }
+
+  private function validate(PickChange $change, Draft $draft, Pick $pick): HootDraftResponse
+  {
+    return match ($change) {
+      PickChange::Add => $this->validator->IsPickValidForAdd($draft, $pick),
+      PickChange::Update => $this->validator->IsPickValidForUpdate($draft, $pick),
+    };
+  }
+
+  private function store(PickChange $change, Draft $draft, Pick $pick): HootDraftResponse
+  {
+    return match ($change) {
+      PickChange::Add => $this->service->AddPick($draft, $pick),
+      PickChange::Update => $this->service->UpdatePick($draft, $pick),
+    };
   }
 
   /** The player the commissioner entered goes onto the pick before it is validated. */

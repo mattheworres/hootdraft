@@ -70,29 +70,12 @@ class PickRepository {
   }
 
   public function LoadUpdatedPicks($draft_id, $pick_counter) {
-    $picks = array();
-
-    $stmt = $this->pdo->prepare("SELECT p.*, m.manager_name FROM players p " .
+    return $this->FetchPicks("SELECT p.*, m.manager_name FROM players p " .
             "LEFT OUTER JOIN managers m " .
             "ON m.manager_id = p.manager_id " .
             "WHERE p.draft_id = ? " .
-            "AND p.player_counter > ? ORDER BY p.player_counter");
-
-    $stmt->bindParam(1, $draft_id);
-    $stmt->bindParam(2, $pick_counter);
-
-    $stmt->setFetchMode(\PDO::FETCH_CLASS, Pick::class);
-
-    if (!$stmt->execute()) {
-      throw new \Exception("Unable to load updated picks.");
-    }
-
-    while ($pick = $stmt->fetch()) {
-      $pick->selected = $pick->HasBeenSelected();
-      $picks[] = $pick;
-    }
-
-    return $picks;
+            "AND p.player_counter > ? ORDER BY p.player_counter",
+      [$draft_id, $pick_counter], "Unable to load updated picks.");
   }
 
   public function UpdatePick(Pick $pick) {
@@ -228,59 +211,52 @@ class PickRepository {
   }
 
   public function LoadLastPicks($draft_id, $amount) {
-    $picks = array();
-
-    $stmt = $this->pdo->prepare("SELECT p.*, m.manager_name, m.manager_id FROM players p " .
+    return $this->FetchPicks("SELECT p.*, m.manager_name, m.manager_id FROM players p " .
             "LEFT OUTER JOIN managers m " .
             "ON m.manager_id = p.manager_id " .
             "WHERE p.draft_id = ? " .
             "AND p.pick_time IS NOT NULL " .
             "AND p.pick_duration IS NOT NULL " .
             "ORDER BY p.player_pick DESC " .
-            "LIMIT ?");
-
-    $stmt->bindParam(1, $draft_id);
-    $stmt->bindParam(2, $amount, \PDO::PARAM_INT);
-
-    $stmt->setFetchMode(\PDO::FETCH_CLASS, Pick::class);
-
-    if (!$stmt->execute()) {
-      throw new \Exception("Unable to load last $amount picks.");
-    }
-
-    while ($pick = $stmt->fetch()) {
-      $pick->selected = $pick->HasBeenSelected();
-      $picks[] = $pick;
-    }
-
-    return $picks;
+            "LIMIT ?",
+      [$draft_id, (int) $amount], "Unable to load last $amount picks.");
   }
 
   public function LoadNextPicks($draft_id, $currentPick, $amount) {
-    $picks = array();
-
-    $stmt = $this->pdo->prepare("SELECT p.*, m.manager_name, m.manager_id FROM players p " .
+    $picks = $this->FetchPicks("SELECT p.*, m.manager_name, m.manager_id FROM players p " .
             "LEFT OUTER JOIN managers m " .
             "ON m.manager_id = p.manager_id " .
             "WHERE p.draft_id = ? " .
             "AND p.player_pick >= ? " .
             "ORDER BY p.player_pick ASC " .
-            "LIMIT ?");
+            "LIMIT ?",
+      [$draft_id, $currentPick, (int) $amount], "Unable to load next $amount picks.");
 
-    $stmt->bindParam(1, $draft_id);
-    $stmt->bindParam(2, $currentPick);
-    $stmt->bindParam(3, $amount, \PDO::PARAM_INT);
+    foreach ($picks as $pick) {
+      $pick->on_the_clock = $pick->player_pick == $currentPick;
+    }
+
+    return $picks;
+  }
+
+  /** The picks the query finds, each marked as selected or not. Whole numbers bind as integers (LIMIT needs that). */
+  private function FetchPicks(string $sql, array $values, string $errorMessage): array {
+    $stmt = $this->pdo->prepare($sql);
+
+    foreach (array_values($values) as $index => $value) {
+      $stmt->bindValue($index + 1, $value, is_int($value) ? \PDO::PARAM_INT : \PDO::PARAM_STR);
+    }
 
     $stmt->setFetchMode(\PDO::FETCH_CLASS, Pick::class);
 
     if (!$stmt->execute()) {
-      throw new \Exception("Unable to load next $amount picks.");
+      throw new \Exception($errorMessage);
     }
+
+    $picks = array();
 
     while ($pick = $stmt->fetch()) {
       $pick->selected = $pick->HasBeenSelected();
-      $pick->on_the_clock = $pick->player_pick == $currentPick;
-
       $picks[] = $pick;
     }
 
@@ -371,26 +347,9 @@ class PickRepository {
     used for standard drafts.*/
   public function SetupPicks(Draft $draft, $ascending_managers, $descending_managers = null) {
     $pick = 1;
-    $even = true;
 
     for ($current_round = 1; $current_round <= $draft->draft_rounds; $current_round++) {
-      if ($draft->draft_style == "serpentine") {
-        if ($even) {
-          $managers = $ascending_managers;
-          $even = false;
-        } else {
-          if ($descending_managers == null) {
-            throw new \Exception("Descending managers list is empty - unable to setup draft.");
-          }
-
-          $managers = $descending_managers;
-          $even = true;
-        }
-      } else {
-        $managers = $ascending_managers;
-      }
-
-      foreach ($managers as $manager) {
+      foreach ($this->ManagersForRound($draft, $current_round, $ascending_managers, $descending_managers) as $manager) {
         $new_pick = new Pick();
         $new_pick->manager_id = $manager->manager_id;
         $new_pick->draft_id = $draft->draft_id;
@@ -403,6 +362,19 @@ class PickRepository {
       }
     }
     return;
+  }
+
+  /** Serpentine drafts turn the order around every other round, starting with the first list. */
+  private function ManagersForRound(Draft $draft, int $round, $ascending_managers, $descending_managers) {
+    if ($draft->draft_style != "serpentine" || $round % 2 == 1) {
+      return $ascending_managers;
+    }
+
+    if ($descending_managers == null) {
+      throw new \Exception("Descending managers list is empty - unable to setup draft.");
+    }
+
+    return $descending_managers;
   }
 
   //Used when SetupPicks is called, which is when a draft is flipped to "in_progress"

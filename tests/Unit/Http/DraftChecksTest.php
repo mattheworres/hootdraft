@@ -55,7 +55,7 @@ class DraftChecksTest extends TestCase
     $validator = $this->createStub(DraftValidator::class);
     $validator->method('DraftViewAccess')->willReturnOnConsecutiveCalls(...$answers);
 
-    return new DraftViewableCheck($validator, $limiter ?? $this->wrongPasswordLimiter($limit));
+    return new DraftViewableCheck($validator, $this->createStub(CurrentUser::class), $limiter ?? $this->wrongPasswordLimiter($limit));
   }
 
   /** @return list<int|null> The status of each of $count checks of Draft 5, null where the check passed */
