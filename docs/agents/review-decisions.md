@@ -35,6 +35,6 @@ Put one mark in each box, then tell the agent you are done:
    - `Changed: <what differs>` when you made a different fix.
    - `Dropped: <reason>` when you made no fix.
 5. Run `bin/review-status <file>`. The step is done when it prints nothing. The Stop hook runs it on each changed file in `reports/`.
-6. When instructed to (ideally: after a `code-review` session has been acted on, i.e. issues found and fixes implemented), put the decisions in the pull request write-up. See "Pull request write-up" in `docs/writing-style.md`.
+6. Keep the decisions out of the commit message. See "Commit message and pull request description" in `docs/writing-style.md`.
 
-The pull request then holds the record, so the maintainer can delete the file. Older files answer on a `Decision:` line, which `bin/review-status` also accepts.
+The review file is the record. The maintainer decides when to delete it. Older files answer on a `Decision:` line, which `bin/review-status` also accepts.

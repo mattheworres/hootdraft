@@ -13,7 +13,16 @@ import { isUnauthorized } from '../api/api-errors';
 import type { Attempt } from '../api/attempt';
 import { attempt } from '../api/attempt';
 import { HootDraftApi } from '../api/hootdraft-api';
-import type { Credentials, EmailedKey, Invitation, NewAccount, SessionUser } from '../domain/user';
+import type {
+  Credentials,
+  EmailedKey,
+  Invitation,
+  NewAccount,
+  ProfileChange,
+  ProfileUpdate,
+  SessionUser,
+  UserProfile,
+} from '../domain/user';
 import { screenData } from '../shared/current-url';
 import { ToastStore } from '../shared/toast/toast.store';
 
@@ -152,6 +161,38 @@ export const SessionStore = signalStore(
       }
 
       return result;
+    },
+
+    loadProfile(): Promise<Attempt<UserProfile>> {
+      return attempt(api.profile());
+    },
+
+    /**
+     * Saves the profile. A new password or email ends the login session on the server, so the tab logs out too.
+     * Otherwise the navigation shows the saved name.
+     */
+    async updateProfile(change: ProfileChange): Promise<Attempt<ProfileUpdate>> {
+      const result = await attempt(api.updateProfile(change));
+
+      if (!result.ok) {
+        return result;
+      }
+
+      const { endsLoginSession, emailSent } = result.value;
+
+      if (endsLoginSession) {
+        store._setUser(null);
+
+        return { ok: true, value: emailSent ? 'emailChanged' : 'passwordChanged' };
+      }
+
+      const user = store.user();
+
+      if (user !== null && user.name !== change.name) {
+        store._setUser({ ...user, name: change.name });
+      }
+
+      return { ok: true, value: 'saved' };
     },
 
     startSession(user: SessionUser): void {

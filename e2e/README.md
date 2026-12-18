@@ -316,9 +316,7 @@ Each pull request that moves screens to the new client does these steps:
 1. Add each screen of the route group to `SCREENS` (see [Add a screen](#add-a-screen)). Add one entry for each viewer and Draft status that changes the appearance. The rows of `docs/flow-inventory.md` list them. Keep the entries of earlier pull requests.
 2. Run the tool with the AngularJS client on both sides. Each new entry must show 0%.
 3. Run the tool against the new client. Fix each difference that you did not intend. The footer version text differs on each screen that shows the footer.
-4. Before the commit, give the human reviewer a write-up in your hand-off message, ready to paste into the pull request description. Follow "Pull request write-up" in `docs/writing-style.md`. It also states:
-   - Which screens you added to the report.
-   - Each difference that remains in the report, with the reason. If none remains, say so.
+4. Before the commit, give the human reviewer a commit message that also serves as the pull request description. Follow "Commit message and pull request description" in `docs/writing-style.md`. In the hand-off message, state each difference that remains in the report, with the reason. If none remains, say so.
 
 The tool captures a route as it loads. If a screen shows only after a click, such as a dialog, give its `ScreenState` a `step`. The tool runs it before the screenshot.
 

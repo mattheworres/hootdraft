@@ -4,12 +4,12 @@
 
 **Blocked by:** 05a
 
-**Status:** ready-for-agent
+**Status:** awaiting-human-review
 
-- [ ] Profile screen with its validation messages and the email change warning
-- [ ] A change of email or password logs the viewer out, as the API answer says
-- [ ] The HTML layout matches the AngularJS templates, except for Angular-specific details
-- [ ] Unit tests for store logic, written test-first
-- [ ] The inventory rows of this route group pass on the new client in four browsers and are marked as migrated
-- [ ] The screens are in the screenshot report and the differences are reviewed. Follow "When you migrate a route group" in `e2e/README.md`
-- [ ] Before the commit, give the human reviewer a write-up of what changed and of each remaining screenshot difference. The reviewer puts it in the pull request description
+- [x] Profile screen with its validation messages and the email change warning
+- [x] A change of email or password logs the viewer out, as the API answer says
+- [x] The HTML layout matches the AngularJS templates, except for Angular-specific details
+- [x] Unit tests for store logic, written test-first
+- [x] The inventory rows of this route group pass on the new client in four browsers and are marked as migrated
+- [x] The screens are in the screenshot report and the differences are reviewed. Follow "When you migrate a route group" in `e2e/README.md`
+- [x] Before the commit, give the human reviewer a commit message that also serves as the pull request description, and state each remaining screenshot difference in the hand-off message

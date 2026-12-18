@@ -10,6 +10,10 @@ import type { ScreenData } from './shared/current-url';
 /** The routes with one of these guards need a login. The other routes are public. */
 const LOGIN_GUARDS: CanActivateFn[] = [commissionerGuard, adminGuard];
 
+function requiresLogin(canActivate: CanActivateFn[]): boolean {
+  return canActivate.some((guard) => LOGIN_GUARDS.includes(guard));
+}
+
 /**
  * A route of a screen that a later phase of AngularRewrite.md builds. Until then it shows a placeholder. Each phase
  * replaces `loadComponent` with the screen's own component.
@@ -18,13 +22,12 @@ function screen(
   path: string,
   name: string,
   canActivate: CanActivateFn[] = [],
-  { usesWholeScreen = false, authRoute = false } = {},
+  { usesWholeScreen = false } = {},
 ): Route {
   const data: ScreenData = {
     screen: name,
-    requiresLogin: canActivate.some((guard) => LOGIN_GUARDS.includes(guard)),
+    requiresLogin: requiresLogin(canActivate),
     usesWholeScreen,
-    authRoute,
   };
 
   return {
@@ -40,6 +43,22 @@ const AUTH_ROUTE_DATA: ScreenData = { authRoute: true };
 /** A screen for an anonymous viewer only. */
 function anonymousScreen(path: string, loadComponent: Route['loadComponent']): Route {
   return { path, loadComponent, canActivate: [anonymousGuard], data: AUTH_ROUTE_DATA };
+}
+
+/** A screen for a logged-in Commissioner that, like the auth screens, is no "previous route". */
+function commissionerAuthScreen(
+  path: string,
+  name: string,
+  loadComponent: Route['loadComponent'],
+): Route {
+  const canActivate = [commissionerGuard];
+  const data: ScreenData = {
+    screen: name,
+    requiresLogin: requiresLogin(canActivate),
+    authRoute: true,
+  };
+
+  return { path, loadComponent, canActivate, data };
 }
 
 /** An anonymous screen of an emailed link. An optional email and key, `/x/:email?/:key?` in the AngularJS router, is three routes here. */
@@ -59,7 +78,7 @@ export const routes: Routes = [
   ...anonymousLinkScreen('resetPassword', () => import('./features/authentication/reset-password')),
   anonymousScreen('register', () => import('./features/authentication/register')),
   ...anonymousLinkScreen('verify', () => import('./features/authentication/verify-email')),
-  screen('profile', 'Profile', [commissionerGuard], AUTH_ROUTE_DATA),
+  commissionerAuthScreen('profile', 'Profile', () => import('./features/authentication/profile')),
   ...anonymousLinkScreen('inviteSetup', () => import('./features/authentication/invite-setup')),
 
   screen('draft/:draft_id', 'Draft'),

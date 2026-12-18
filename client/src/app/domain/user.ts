@@ -27,6 +27,25 @@ export interface User {
   creationTime: Date;
 }
 
+/** What a profile update did to the login session. */
+export type ProfileUpdate = 'saved' | 'passwordChanged' | 'emailChanged';
+
+export interface ProfileChange {
+  email: string;
+  name: string;
+  password: string;
+  /** Empty keeps the password. */
+  newPassword: string;
+}
+
+/**
+ * Whether `current` is a new address. The server compares addresses without regard to case. An empty value is not an
+ * address: nothing is saved before the profile loads, and the viewer has cleared the field.
+ */
+export function isNewEmail(saved: string, current: string): boolean {
+  return saved !== '' && current !== '' && saved.toLowerCase() !== current.toLowerCase();
+}
+
 export interface Credentials {
   email: string;
   password: string;
