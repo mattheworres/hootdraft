@@ -9,6 +9,7 @@ namespace HootDraft\Domain\Entities;
  * @property bool $commish_editable If current user owns the draft OR is an admin
  * @property bool $draft_visible True if the draft is publicly visible, false otherwise
  * @property string $commish_name Name of the owning commissioner. Comes as an outer join with users.
+ * @property string $display_status The status as shown to the client. Decorated by DraftPresenter.
  * @property string $status_display A string that can be used in display of the draft's status
  * @property array|null $teams An array of all of the teams in the League. Capitalized abbreviation is key, full name is value.
  * @property array|null $historical_teams The teams the League had before, in the same shape as $teams
@@ -25,7 +26,7 @@ namespace HootDraft\Domain\Entities;
 // Fetched with PDO::FETCH_CLASS/FETCH_INTO and decorated with display/security properties (draft_visible,
 // is_locked, display_status, draft_create_time, ...) that are not columns, so dynamic properties stay.
 #[\AllowDynamicProperties]
-class Draft {
+final class Draft {
   /** Stored `draft_status` values. See GLOSSARY.md: Setting Up, In Progress, Complete. */
   /** Carries the Draft Password of a request. Both clients send this name. */
   public const PASSWORD_HEADER = 'X-PhpDraft-DraftPassword';

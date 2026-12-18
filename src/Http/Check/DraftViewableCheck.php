@@ -7,6 +7,7 @@ use HootDraft\Domain\Validators\DraftValidator;
 use HootDraft\Domain\Validators\DraftViewAccess;
 use HootDraft\Http\ClientAddress;
 use HootDraft\Http\TooManyRequests;
+use HootDraft\Security\CurrentUser;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -20,6 +21,7 @@ class DraftViewableCheck extends DraftCheck
 {
   public function __construct(
     private DraftValidator $validator,
+    private CurrentUser $currentUser,
     private RateLimiterFactoryInterface $draftPasswordLimiter,
   ) {
   }
@@ -31,7 +33,7 @@ class DraftViewableCheck extends DraftCheck
 
   public function check(Request $request): ?Response
   {
-    return match ($this->validator->DraftViewAccess($this->draftId($request), $request)) {
+    return match ($this->validator->DraftViewAccess($this->draftId($request), $request, $this->currentUser->get())) {
       DraftViewAccess::Open => null,
       DraftViewAccess::NoPassword => $this->private(),
       DraftViewAccess::RightPassword => $this->passwordAttempt($request, true),

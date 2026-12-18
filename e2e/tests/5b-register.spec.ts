@@ -12,7 +12,7 @@ import {
 import { failApiRequest, holdApiResponses, recordApiRequests } from '../helpers/intercept';
 import { userLink } from '../helpers/navigation';
 import { linkPath, readEmailVerificationKey, withWrongKey } from '../helpers/mailpit';
-import { completeRecaptcha, recaptchaCheckbox } from '../helpers/recaptcha';
+import { completeRecaptcha, gotoRecaptchaScreen, recaptchaCheckbox } from '../helpers/recaptcha';
 import { expect, test } from '../helpers/test';
 import { expectAlreadyLoggedInToast, expectToast, SERVER_ERROR_TOAST } from '../helpers/toast';
 
@@ -62,7 +62,7 @@ async function expectEmailVerificationFailure(page: Page) {
 }
 
 test('REG-01 the register screen shows its heading, fields, and a disabled Register', async ({ page }) => {
-  await page.goto('/register');
+  await gotoRecaptchaScreen(page, '/register');
 
   await expect(page.getByRole('heading', { name: 'Commissioner Registration' })).toBeVisible();
   await expect(emailField(page)).toBeVisible();
@@ -79,7 +79,7 @@ test('REG-02 a complete form registers the user and sends the email link', async
   const credentials = newCredentials();
   const answerRegister = await holdApiResponses(page, { path: 'register' });
 
-  await page.goto('/register');
+  await gotoRecaptchaScreen(page, '/register');
   await fillRegistrationForm(page, credentials);
   await registerButton(page).click();
 
@@ -98,13 +98,13 @@ test('REG-02 a complete form registers the user and sends the email link', async
 });
 
 test('REG-03 the Email field shows its validation messages', async ({ page }) => {
-  await page.goto('/register');
+  await gotoRecaptchaScreen(page, '/register');
 
   await expectEmailValidationMessages(page);
 });
 
 test('REG-04 the Name field shows its validation message', async ({ page }) => {
-  await page.goto('/register');
+  await gotoRecaptchaScreen(page, '/register');
 
   await nameField(page).focus();
   await nameField(page).blur();
@@ -113,13 +113,13 @@ test('REG-04 the Name field shows its validation message', async ({ page }) => {
 });
 
 test('REG-05 the Password field shows its validation messages', async ({ page }) => {
-  await page.goto('/register');
+  await gotoRecaptchaScreen(page, '/register');
 
   await expectPasswordValidationMessages(page, passwordField(page));
 });
 
 test('REG-06 the Confirm field shows its validation messages', async ({ page }) => {
-  await page.goto('/register');
+  await gotoRecaptchaScreen(page, '/register');
   await passwordField(page).fill('first-password');
 
   await expectConfirmValidationMessages(page, confirmPasswordField(page));
@@ -128,7 +128,7 @@ test('REG-06 the Confirm field shows its validation messages', async ({ page }) 
 test('REG-07 an email or name in use gives the API messages and resets the reCAPTCHA', async ({ page, setup }) => {
   const existing = await setup.registerCommissioner();
 
-  await page.goto('/register');
+  await gotoRecaptchaScreen(page, '/register');
   await fillRegistrationForm(page, { ...newCredentials(), email: existing.email, name: existing.name });
   await registerButton(page).click();
 
@@ -142,7 +142,7 @@ test('REG-07 an email or name in use gives the API messages and resets the reCAP
 test('REG-08 an API error on the register request gives a toast with the status', async ({ page }) => {
   await failApiRequest(page, { method: 'POST', path: 'register', status: 500 });
 
-  await page.goto('/register');
+  await gotoRecaptchaScreen(page, '/register');
   await fillRegistrationForm(page, newCredentials());
   await registerButton(page).click();
 
@@ -160,7 +160,7 @@ test('REG-09 a logged-in Commissioner who opens /register gets a toast and goes 
   knownFailureOnAngularJs('W-06');
   const { commissioner, draftRoute } = await openDraftScreenLoggedIn(page, context, setup);
 
-  await page.goto('/register');
+  await gotoRecaptchaScreen(page, '/register');
 
   await expectAlreadyLoggedInToast(page, commissioner);
   await expect(page).toHaveURL(draftRoute);

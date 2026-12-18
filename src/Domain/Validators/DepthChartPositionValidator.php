@@ -1,15 +1,34 @@
 <?php
 namespace HootDraft\Domain\Validators;
 
+use HootDraft\Domain\Entities\Draft;
 use HootDraft\Domain\Models\DepthChartPositionCreateModel;
 use HootDraft\Domain\Models\HootDraftResponse;
+use HootDraft\Domain\Repositories\DepthChartPositionRepository;
 use HootDraft\Domain\Repositories\DraftDataRepository;
 
 class DepthChartPositionValidator {
   /** The size of the depth_chart_positions.position column */
   public const MAX_POSITION_LENGTH = 6;
 
-  public function __construct(private DraftDataRepository $draftData) {
+  public function __construct(private DraftDataRepository $draftData, private DepthChartPositionRepository $depthChartPositions) {
+  }
+
+  /** $positions is null when the Draft does not use Depth Charts */
+  public function ArePositionsValidOrAbsent(?DepthChartPositionCreateModel $positions): HootDraftResponse {
+    return $positions === null
+      ? new HootDraftResponse(true)
+      : $this->AreDepthChartPositionsValid($positions);
+  }
+
+  /** For a Draft past Setting Up: the update must send the stored Depth Chart settings as they are. */
+  public function AreSettingsUnchanged(Draft $draft, ?DepthChartPositionCreateModel $positions, bool $storedUsingDepthCharts): HootDraftResponse {
+    $unchanged = $storedUsingDepthCharts === $draft->UsesDepthCharts()
+      && ($positions === null || $positions->Matches($this->depthChartPositions->LoadAll((int) $draft->draft_id)));
+
+    return $unchanged
+      ? new HootDraftResponse(true)
+      : new HootDraftResponse(false, ['Depth chart settings can only change while the draft is setting up.']);
   }
 
   public function IsDraftLeagueValid($draft_sport) {

@@ -58,6 +58,9 @@ async function reloadAfterSessionEnds(
   const commissioner = await setup.logInNewCommissioner(context);
   await page.goto(route);
   await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
+  // The button shows once /me answers. A request of the screen that is still in flight would get the 401 and end
+  // the session in this page, so the reload would find no session and show no toast.
+  await page.waitForLoadState('networkidle');
 
   await commissioner.api.post('logout');
   await page.reload();
