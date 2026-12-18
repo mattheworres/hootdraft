@@ -18,7 +18,7 @@
 - [ ] The multi-viewer inventory rows pass
 - [ ] The inventory rows of each route group pass on the new client in four browsers and are marked as migrated
 - [ ] Mark the rows that ticket 05a left unmigrated: LOGIN-03, LOGIN-04, LOGIN-13, NAV-08
-- [ ] Mark the rows that ticket 05b left unmigrated: REG-09, VERIFY-04
+- [ ] Mark the rows that tickets 05b and 05c left unmigrated: REG-09, VERIFY-04, LOST-05, RESET-06, INVITE-06
 - [ ] BOARD-01 sends the viewer from a screen that is not an auth route. `RouteHistoryStore` only answers for auth screens and their guards: give it the route before the current one (W-06)
 - [ ] BOARD-08 ("Time's up!" when the Pick Timer reaches zero) failed once on Edge in CI (run 49934713384, pull request 151) and passed 15 of 15 times in Chromium. It sets the timer on the database clock and moves the Playwright clock, so a slow runner can pull them apart. When the Draft Board moves, find out if the test is flaky: repeat it with `--repeat-each` in each browser, and in CI. If it is, remove the cause, so the test does not depend on the two clocks agreeing. Do not retry it or mark it flaky. It failed again on 2026-12-16 (ticket 05b, AngularJS, Chromium on the Ryzen box): the time was over before the board loaded. 05b widened the margin from 5 to 15 seconds. Still repeat it in each browser when the Draft Board moves
 - [ ] Each pull request adds its screens to the screenshot report and reviews the differences. Follow "When you migrate a route group" in `e2e/README.md`

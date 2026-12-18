@@ -1,0 +1,64 @@
+<div>
+  @if (checking()) {
+    <hd-reset-key-checking />
+  } @else if (keyAccepted()) {
+    <hd-set-password-form
+      prefix="invite"
+      heading="Set Your Password"
+      buttonClass="btn-lg"
+      [email]="email()"
+      [inProgress]="inProgress()"
+      (passwordChosen)="setPassword($event)"
+    >
+      <p class="text-justify">
+        Welcome to Hoot Draft, <strong>{{ email() }}</strong>!
+      </p>
+      <p>
+        We're pretty laid back here, but not so laid back as to not use passwords and be all willy
+        nilly with our data. Come on now.
+      </p>
+      <p>
+        Now, you need to think of a good password. Not <b>too</b> good that you can't remember it,
+        but still good.
+      </p>
+      <p>Ok... Got one? Great. Let's see how well you remembered it.</p>
+    </hd-set-password-form>
+  } @else {
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-xs-1 col-sm-2 col-md-3">&nbsp;</div>
+        <div class="col-xs-10 col-sm-8 col-md-6">
+          <h2 class="text-center">Bad Reset Key</h2>
+          <p>Whoops...</p>
+          <p class="text-justify">
+            Looks like the email/Reset Key combo you have there is no good. No worries though - this
+            can happen from time to time.
+          </p>
+          <p class="text-justify">
+            For user security, whenever we use a Reset Key to let you set or change your password,
+            we get rid of that Reset Key forever and ever so bad guys can't use it to steal your
+            account.
+          </p>
+          <p class="text-justify">
+            Sauron was a bad guy. You don't want Sauron to steal your account, do you? We didn't
+            think so.
+          </p>
+          <p class="text-justify">
+            Fear not, friend: you can &ndash;
+            <strong
+              ><a routerLink="/lostPassword">request a password reset</a> to set your
+              password</strong
+            >
+            (just enter <em data-testid="invite-bad-key-email">{{ email() }}</em> as your email).
+          </p>
+          <p class="text-justify">
+            If you keep hitting these issues, please
+            <a href="mailto:support@hootdraft.com">reach out</a> or reach me on Twitter:
+            <a href="https://twitter.com/mattheworres" class="alert-link">@mattheworres</a>
+          </p>
+        </div>
+        <div class="col-xs-1 col-sm-2 col-md-3">&nbsp;</div>
+      </div>
+    </div>
+  }
+</div>

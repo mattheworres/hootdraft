@@ -6,11 +6,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { form, FormField, required, validate } from '@angular/forms/signals';
+import { form, FormField } from '@angular/forms/signals';
 import { SessionStore } from '../../session/session.store';
 import { Autofocus } from '../../shared/form/autofocus';
+import { FormSubmitter } from '../../shared/form/form-submitter';
 import { FieldErrors } from '../../shared/form/field-errors';
 import {
+  CONFIRM_MESSAGES,
+  confirmPasswordRules,
   EMAIL_MESSAGES,
   emailRules,
   NAME_MESSAGES,
@@ -19,7 +22,6 @@ import {
   passwordRules,
 } from '../../shared/form/messages';
 import { ShowErrors } from '../../shared/form/show-errors';
-import { WorkingModalService } from '../../shared/modal/working-modal';
 import { Recaptcha } from '../../shared/recaptcha/recaptcha';
 import { ToastStore } from '../../shared/toast/toast.store';
 import { ToggleSwitch } from '../../shared/toggle-switch/toggle-switch';
@@ -29,23 +31,21 @@ import { Tooltip } from '../../shared/tooltip/tooltip';
   selector: 'hd-register',
   imports: [FormField, Autofocus, FieldErrors, Recaptcha, ShowErrors, ToggleSwitch, Tooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [FormSubmitter],
   templateUrl: './register.html',
 })
 export default class Register {
   private readonly session = inject(SessionStore);
   private readonly toasts = inject(ToastStore);
-  private readonly working = inject(WorkingModalService);
+  private readonly submitter = inject(FormSubmitter);
   private readonly recaptcha = viewChild(Recaptcha);
 
   protected readonly emailMessages = EMAIL_MESSAGES;
   protected readonly nameMessages = NAME_MESSAGES;
   protected readonly passwordMessages = PASSWORD_MESSAGES;
-  protected readonly confirmMessages = {
-    required: 'You must confirm your password',
-    match: 'Passwords do not match.',
-  };
+  protected readonly confirmMessages = CONFIRM_MESSAGES;
   protected readonly showPassword = signal(false);
-  protected readonly inProgress = signal(false);
+  protected readonly inProgress = this.submitter.inProgress;
   protected readonly recaptchaResponse = signal('');
   /** Set once the API has the registration. The screen then shows it in place of the form. */
   protected readonly registered = signal<{ name: string; email: string } | null>(null);
@@ -55,10 +55,7 @@ export default class Register {
     emailRules(path.email);
     nameRules(path.name);
     passwordRules(path.password);
-    required(path.confirm);
-    validate(path.confirm, ({ value, valueOf }) =>
-      value() === valueOf(path.password) ? null : { kind: 'match' },
-    );
+    confirmPasswordRules(path.confirm, path.password);
   });
 
   protected readonly canSubmit = computed(
@@ -75,12 +72,9 @@ export default class Register {
     const { email, password } = this.account();
     const name = this.account().name.trim();
     const recaptcha = this.recaptchaResponse();
-    this.inProgress.set(true);
-    this.working.open();
-    this.toasts.clear();
-    const result = await this.session.register({ email, name, password, recaptcha });
-    this.working.close();
-    this.inProgress.set(false);
+    const result = await this.submitter.run(() =>
+      this.session.register({ email, name, password, recaptcha }),
+    );
 
     if (!result.ok) {
       this.recaptcha()?.reset();
