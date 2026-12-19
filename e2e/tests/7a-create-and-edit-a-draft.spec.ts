@@ -90,6 +90,8 @@ async function openCreateFormWithDepthCharts(page: Page) {
   await sportField(page).selectOption({ label: 'Football (NFL)' });
   await depthChartsSwitch(page).click();
   await expect(positionRows(page).first()).toBeVisible();
+  // The form is about 34 px shorter when its animations end. A click during the shrink loses its mouseup target
+  await expect(page.locator('.ng-animate')).toHaveCount(0);
 }
 
 async function slotValues(page: Page): Promise<number[]> {
