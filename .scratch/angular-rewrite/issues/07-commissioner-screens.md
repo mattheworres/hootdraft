@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Sub-tickets:** `07a-create-and-edit-a-draft`, `07b-managers-and-draft-status-changes`, `07c-round-times`, `07d-add-and-edit-a-pick`, `07e-add-a-trade`. Each sub-ticket is blocked only by the 06 sub-tickets whose screens its tests open, so phase 7 can start before ticket 06 is complete
+
 **Note:** One pull request for each route group. Split this ticket by route group when the phase starts.
 
 - [ ] Create a Draft and edit a Draft, with the Depth Chart positions. Next to the Draft Password field, say that it is stored in plain text, so that nobody puts anything sensitive there (decided in 02x, see `AngularRewrite.md` Section 5)

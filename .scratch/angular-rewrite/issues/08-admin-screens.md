@@ -6,6 +6,8 @@
 
 **Status:** ready-for-agent
 
+**Sub-tickets:** `08a-users`, `08b-pro-player-upload`, `08c-regenerate-draft-stats`. PRO-02 needs ticket 07d and ADMSTATS-02 needs ticket 06f: whichever ticket comes second marks the row
+
 - [ ] Users: list, edit, Enabled and Disabled, delete
 - [ ] Pro Player upload for a League (CSV file)
 - [ ] Regenerate Draft Stats
