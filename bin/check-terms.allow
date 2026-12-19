@@ -50,5 +50,8 @@ roster-lineup | e2e/tests/8b-pro-player-upload.spec.ts | Football - Extended Ros
 # --- Third-party markup ------------------------------------------------------------------------------------------
 # The flip clock library names the digit that shows with the class flip-clock-active.
 active | e2e/helpers/draft-board.ts | flip-clock-active
+# The Bootstrap class of the selected suggestion and of the current page in a list.
+active | client/src/app/features/home/commissioner-filter.ts | [class.active]
+active | client/src/app/features/home/draft-pager.ts | [class.active]
 # Bootstrap 3 animates a striped progress bar with the class active: the working modal of the new client.
 active | client/src/app/shared/modal/working-modal.ts | [class.active]

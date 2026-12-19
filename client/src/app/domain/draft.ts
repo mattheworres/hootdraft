@@ -2,9 +2,12 @@ import type { DepthChartPositionId, DraftId } from './ids';
 import type { Commissioner } from './user';
 
 /** The Leagues of GLOSSARY.md. The API calls this the Draft's "sport". */
-export type League = 'NFL' | 'NFLE' | 'MLB' | 'NBA' | 'NHL' | 'S15';
+export const LEAGUES = ['NFL', 'NFLE', 'MLB', 'NBA', 'NHL', 'S15'] as const;
+export type League = (typeof LEAGUES)[number];
 
-export type DraftStatus = 'Setting Up' | 'In Progress' | 'Complete';
+/** In the order of a Draft's life */
+export const DRAFT_STATUSES = ['Setting Up', 'In Progress', 'Complete'] as const;
+export type DraftStatus = (typeof DRAFT_STATUSES)[number];
 
 export type DraftStyle = 'Standard' | 'Serpentine';
 
@@ -53,6 +56,12 @@ export interface DepthChartPosition {
   position: string;
   slots: number;
   displayOrder: number;
+}
+
+/** What the Draft list filters by: the Leagues, and the Draft statuses with the text that the API gives each. */
+export interface DraftFilterOptions {
+  leagues: League[];
+  statuses: { status: DraftStatus; text: string }[];
 }
 
 /** The names of the Leagues and Draft Styles that the settings of a Draft choose from. */

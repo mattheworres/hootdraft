@@ -16,6 +16,17 @@ table.table {
         }
       }
 
+      form.commissioner-filter {
+        position: relative;
+
+        // A suggestion list is a Bootstrap menu that the typeahead opens: it shows whenever it is in the page
+        ul.dropdown-menu {
+          display: block;
+          top: 100%;
+          left: 0;
+        }
+      }
+
       div.dropdown.label-select-distinct-filter {
         width: 100%;
 
@@ -34,6 +45,10 @@ table.table {
       cursor: pointer;
     }
 
+    th.status-column {
+      width: 50px;
+    }
+
     i.fa.fa-sort-desc, i.fa.fa-sort-asc {
       display: none;
     }
@@ -43,7 +58,7 @@ table.table {
       color: #CCC;
     }
 
-    th phpd-sort-icons {
+    th hd-sort-icons {
       margin-right: 3px;
     }
 

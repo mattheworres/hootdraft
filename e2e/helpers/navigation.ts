@@ -11,6 +11,11 @@ export function profileHeading(page: Page) {
   return page.getByRole('heading', { name: 'Update User Profile' });
 }
 
+/** The heading of the home screen. */
+export function homeHeading(page: Page) {
+  return page.getByRole('heading', { name: 'Welcome to Hoot Draft!' });
+}
+
 /** The menu button of the top navigation bar that only an Admin sees. */
 export function adminMenuButton(page: Page) {
   return page.getByRole('button', { name: 'Admin Stuff' });

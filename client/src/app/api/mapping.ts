@@ -1,6 +1,7 @@
 import type {
   DepthChartPosition,
   Draft,
+  DraftFilterOptions,
   DraftIdentity,
   DraftSettings,
   DraftStats,
@@ -47,6 +48,7 @@ import type {
   ApiDraft,
   ApiDraftCreateDefaults,
   ApiDraftData,
+  ApiDraftOptions,
   ApiDraftRequest,
   ApiDraftStats,
   ApiDraftStatus,
@@ -137,6 +139,16 @@ function toDraft(draft: ApiDraft): Draft {
     startTime: toOptionalTime(draft.draft_start_time),
     endTime: toOptionalTime(draft.draft_end_time),
     statsGeneratedTime: toOptionalTime(draft.draft_stats_generated),
+  };
+}
+
+export function toDraftFilterOptions(options: ApiDraftOptions): DraftFilterOptions {
+  return {
+    leagues: Object.keys(options.sports).map(toLeague),
+    statuses: Object.entries(options.statuses).map(([status, text]) => ({
+      status: DRAFT_STATUSES[status as ApiDraftStatus],
+      text,
+    })),
   };
 }
 

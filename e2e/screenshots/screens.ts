@@ -1,12 +1,13 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { ApiSetup, DraftStatus, LoggedInUser } from '../helpers/api';
+import { ApiSetup, DraftStatus, LoggedInUser, unique } from '../helpers/api';
 import { boardPicks, boardRoute } from '../helpers/draft-board';
 import { DraftRoute, draftIndexRoute, draftName } from '../helpers/draft-screen';
 import { emailField } from '../helpers/form';
 import { fulfillApiRequest } from '../helpers/intercept';
-import { inviteDialogHeading, inviteFriendLink, profileHeading } from '../helpers/navigation';
+import { homeHeading, inviteDialogHeading, inviteFriendLink, profileHeading } from '../helpers/navigation';
 import { linkPath, readResetKey, withWrongKey } from '../helpers/mailpit';
 import { completeRecaptcha, recaptchaCheckbox } from '../helpers/recaptcha';
+import { draftRows, leagueSearch } from '../helpers/table';
 
 /** What the capture of one screen needs. Both clients use the same value, so they show the same data. */
 export interface ScreenState {
@@ -74,6 +75,25 @@ const passwordLinkScreen = (
     return {
       route: await emailedRoute(email, options),
       loaded: (page) => page.getByRole('heading', { name: heading }),
+    };
+  },
+});
+
+/** The home screen with a search that matches no Draft. Only a Commissioner sees the link to create one. */
+const emptyHomeScreen = (name: string, viewer: 'anonymous' | 'commissioner'): Screen => ({
+  name,
+  setup: async (api) => {
+    // The same text on both clients
+    const noMatch = unique('No such draft');
+
+    return {
+      route: '/home',
+      user: viewer === 'commissioner' ? await api.registerCommissioner() : undefined,
+      loaded: homeHeading,
+      step: async (page) => {
+        await leagueSearch(page).fill(noMatch);
+        await page.getByRole('heading', { name: 'No drafts here, chief.' }).waitFor();
+      },
     };
   },
 });
@@ -162,6 +182,33 @@ export const SCREENS: Screen[] = [
   passwordLinkScreen('Invite Setup', 'Set Your Password', { invited: true, wrongKey: false }),
   passwordLinkScreen('Invite Setup, Bad Reset Key', 'Bad Reset Key', { invited: true, wrongKey: true }),
   draftScreen('Home', () => '/home', 'In Progress'),
+  {
+    // The table lists each Draft of the database, so the search keeps only the Drafts of this screen
+    name: 'Home, Drafts in each status',
+    setup: async (api) => {
+      const commissioner = await api.registerCommissioner();
+      const tag = unique('Home screen');
+      await api.createDraft(commissioner, { name: `${tag} Setting Up`, rounds: 1, league: 'MLB' });
+      await api.createDraft(commissioner, {
+        name: `${tag} Locked`,
+        rounds: 1,
+        status: 'In Progress',
+        password: 'secret-pw',
+      });
+      await api.createDraft(commissioner, { name: `${tag} Done`, rounds: 1, status: 'Complete' });
+
+      return {
+        route: '/home',
+        loaded: homeHeading,
+        step: async (page) => {
+          await leagueSearch(page).fill(tag);
+          await expect(draftRows(page)).toHaveCount(3);
+        },
+      };
+    },
+  },
+  emptyHomeScreen('Home, no Drafts, anonymous', 'anonymous'),
+  emptyHomeScreen('Home, no Drafts, Commissioner', 'commissioner'),
   {
     name: 'Profile',
     setup: async (api) => ({

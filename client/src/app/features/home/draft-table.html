@@ -1,0 +1,120 @@
+<table class="table table-striped table-bordered">
+  <thead>
+    <tr>
+      <th>
+        <input
+          class="form-control"
+          placeholder="Search Leagues..."
+          type="text"
+          [value]="store.name()"
+          (input)="store.search($any($event.target).value)"
+        />
+      </th>
+      <th>
+        <hd-draft-filter-dropdown
+          kind="league"
+          [choices]="leagueChoices()"
+          [selected]="selectedLeague()"
+          (chosen)="store.chooseLeague($event)"
+        />
+      </th>
+      <th colspan="2" class="hidden-xs hidden-sm visible-md visible-lg">
+        <hd-commissioner-filter />
+      </th>
+      <th class="hidden-xs visible-sm hidden-md hidden-lg">
+        <hd-commissioner-filter />
+      </th>
+      <th>
+        <hd-draft-filter-dropdown
+          kind="status"
+          [choices]="statusChoices()"
+          [selected]="selectedStatus()"
+          (chosen)="store.chooseStatus($event)"
+        />
+      </th>
+    </tr>
+    <tr>
+      <th class="sortable col-xs-5" [class]="sortClass('name')" (click)="store.sortBy('name')">
+        <hd-sort-icons />
+        League Name
+      </th>
+      <th class="sortable col-xs-1" [class]="sortClass('league')" (click)="store.sortBy('league')">
+        <hd-sort-icons />
+        Sport
+      </th>
+      <th
+        class="sortable col-sm-3 hidden-xs"
+        [class]="sortClass('commissioner')"
+        (click)="store.sortBy('commissioner')"
+      >
+        <hd-sort-icons />
+        Commissioner
+      </th>
+      <th
+        class="hidden-xs hidden-sm col-sm-2 sortable"
+        [class]="sortClass('created')"
+        (click)="store.sortBy('created')"
+      >
+        <hd-sort-icons />
+        Created
+      </th>
+      <th
+        class="sortable col-xs-1 status-column"
+        [class]="sortClass('status')"
+        (click)="store.sortBy('status')"
+      >
+        <hd-sort-icons />
+        Status
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.id) {
+      <tr data-testid="draft-row">
+        <td>
+          @if (row.padlocked) {
+            <i
+              class="fa fa-lock"
+              alt="Locked"
+              data-testid="draft-lock-icon"
+              title="This draft is password protected!"
+            ></i>
+          }
+          {{ nameIndent }}
+          <strong
+            ><a [routerLink]="['/draft', row.id]">{{ row.name }}</a></strong
+          >
+        </td>
+        <td><hd-draft-label kind="league" [identifier]="row.league" [display]="row.league" /></td>
+        <td class="hidden-xs">{{ row.commissionerName }}</td>
+        <td class="hidden-xs hidden-sm">{{ row.created | date: 'MMMM d, y' }}</td>
+        <td class="text-center">
+          <hd-draft-label kind="status" [identifier]="row.statusLabel" [display]="row.statusText" />
+        </td>
+      </tr>
+    }
+    @if (rows().length === 0 && !store.loading()) {
+      <tr>
+        <td colspan="5" class="text-center">
+          <hd-no-drafts />
+        </td>
+      </tr>
+    }
+  </tbody>
+  @if (store.pagerShown()) {
+    <tfoot>
+      <tr>
+        <td colspan="6" class="text-center">
+          <div data-testid="draft-pager">
+            <hd-draft-pager
+              [page]="store.page()"
+              [pageCount]="store.pageCount()"
+              [numbers]="store.pageNumbers()"
+              (selected)="store.goToPage($event)"
+            />
+          </div>
+        </td>
+      </tr>
+    </tfoot>
+  }
+</table>

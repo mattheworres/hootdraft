@@ -16,7 +16,7 @@ import {
   recordApiRequests,
   waitForApiResponse,
 } from '../helpers/intercept';
-import { leagueSearch } from '../helpers/table';
+import { draftRows, leagueSearch } from '../helpers/table';
 import { expect, test } from '../helpers/test';
 import { expectToast } from '../helpers/toast';
 
@@ -236,14 +236,12 @@ async function createDraftToDelete(
 }
 
 async function expectDraftDeleted(page: Page, { draft, kept, tag }: DraftToDelete) {
-  const draftRows = page.getByTestId('draft-row');
-
   await expectToast(page, { message: 'Draft deleted' });
   await expect(page).toHaveURL('/home');
   await leagueSearch(page).fill(tag);
-  await expect(draftRows.first()).toContainText(kept.name);
-  await expect(draftRows).toHaveCount(1);
-  await expect(draftRows.filter({ hasText: draft.name })).toHaveCount(0);
+  await expect(draftRows(page).first()).toContainText(kept.name);
+  await expect(draftRows(page)).toHaveCount(1);
+  await expect(draftRows(page).filter({ hasText: draft.name })).toHaveCount(0);
 }
 
 async function expectDismissKeepsDraft(

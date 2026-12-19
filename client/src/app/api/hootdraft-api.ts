@@ -4,6 +4,7 @@ import type { Observable } from 'rxjs';
 import { map } from 'rxjs';
 import type {
   Draft,
+  DraftFilterOptions,
   DraftSettings,
   DraftStats,
   DraftStatus,
@@ -46,6 +47,7 @@ import {
   toAdminDraft,
   toApiDraftStatus,
   toManagerDepthChartPosition,
+  toDraftFilterOptions,
   toDraftId,
   toDraftRequest,
   toDraftStats,
@@ -253,10 +255,8 @@ export class HootDraftApi {
     );
   }
 
-  draftOptions(): Observable<{ leagues: NameMap; statuses: NameMap }> {
-    return this.get<api.ApiDraftOptions>('draftOptions').pipe(
-      map((response) => ({ leagues: response.sports, statuses: response.statuses })),
-    );
+  draftFilterOptions(): Observable<DraftFilterOptions> {
+    return this.get<api.ApiDraftOptions>('draftOptions').pipe(map(toDraftFilterOptions));
   }
 
   searchCommissioners(searchTerm: string): Observable<Commissioner[]> {

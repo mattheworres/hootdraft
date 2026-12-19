@@ -1,5 +1,6 @@
 import type { ApiDraft, ApiLockedDraft, ApiManager, ApiPick, ApiTrade } from './api-types';
 import {
+  toDraftFilterOptions,
   toDraftRequest,
   toPick,
   toPickUpdates,
@@ -59,6 +60,26 @@ describe('toViewedDraft', () => {
       startTime: new Date('2026-12-15T23:15:41Z'),
       endTime: null,
       statsGeneratedTime: null,
+    });
+  });
+});
+
+describe('toDraftFilterOptions', () => {
+  it('lists the Leagues and the Draft statuses with the text of the API', () => {
+    expect(
+      toDraftFilterOptions({
+        success: true,
+        errors: [],
+        sports: { NFL: 'NFL', MLB: 'MLB' },
+        statuses: { undrafted: 'Setting Up', in_progress: 'In Progress', complete: 'Completed' },
+      }),
+    ).toEqual({
+      leagues: ['NFL', 'MLB'],
+      statuses: [
+        { status: 'Setting Up', text: 'Setting Up' },
+        { status: 'In Progress', text: 'In Progress' },
+        { status: 'Complete', text: 'Completed' },
+      ],
     });
   });
 });
