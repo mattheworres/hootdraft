@@ -161,7 +161,7 @@ describe('hasFilters', () => {
     [{ page: 3 }, false],
     [{}, false],
   ] as const)('%j gives %s', (overrides, expected) => {
-    expect(hasFilters(withState(overrides as Partial<TableState>))).toBe(expected);
+    expect(hasFilters(withState(overrides))).toBe(expected);
   });
 });
 
