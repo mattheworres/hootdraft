@@ -5,6 +5,7 @@ import { draftIndexRoute, visiblePanel } from '../helpers/draft-screen';
 import { cancelButton, workingModal } from '../helpers/form';
 import { failApiRequest, holdApiResponses } from '../helpers/intercept';
 import { expectLoginRoute } from '../helpers/navigation';
+import { draftRows } from '../helpers/table';
 import { expect, test } from '../helpers/test';
 import { VISIBLE_TEXT } from '../helpers/text';
 import { expectToast } from '../helpers/toast';
@@ -89,6 +90,8 @@ async function openCreateFormWithDepthCharts(page: Page) {
   await sportField(page).selectOption({ label: 'Football (NFL)' });
   await depthChartsSwitch(page).click();
   await expect(positionRows(page).first()).toBeVisible();
+  // The form is about 34 px shorter when its animations end. A click during the shrink loses its mouseup target
+  await expect(page.locator('.ng-animate')).toHaveCount(0);
 }
 
 async function slotValues(page: Page): Promise<number[]> {
@@ -183,7 +186,7 @@ test('CREATE-03 a Draft with a password has the lock icon and a locked panel for
   const route = new URL(page.url()).pathname;
 
   await page.goto('/home');
-  const row = page.getByTestId('draft-row').filter({ hasText: name });
+  const row = draftRows(page).filter({ hasText: name });
   await expect(row.getByTestId('draft-lock-icon')).toBeVisible();
 
   const viewer = await newViewerPage();

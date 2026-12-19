@@ -3,7 +3,9 @@ import { ApiSetup, Draft, DraftOptions, LoggedInUser, unique } from '../helpers/
 import { knownFailureOnAngularJs } from '../helpers/client';
 import { expectLoadingUntilReleased, failApiRequest, holdApiResponses } from '../helpers/intercept';
 import { expect, test } from '../helpers/test';
-import { leagueSearch, sortHeader } from '../helpers/table';
+import { homeHeading } from '../helpers/navigation';
+import { draftRows, leagueSearch, sortHeader } from '../helpers/table';
+import { escapeRegExp } from '../helpers/text';
 import { setDraftCreateTime } from '../helpers/timestamps';
 import { expectToast } from '../helpers/toast';
 
@@ -19,7 +21,6 @@ const COLUMNS = ['League Name', 'Sport', 'Commissioner', 'Created', 'Status'];
 // The table holds one Commissioner filter for each screen width, and only one is visible
 const commissionerSearch = (page: Page) =>
   page.getByRole('textbox', { name: 'Search Commissioners...' }).filter({ visible: true });
-const draftRows = (page: Page) => page.getByTestId('draft-row');
 const draftLinks = (page: Page) => draftRows(page).getByRole('link');
 const commissionerLabel = (page: Page) => page.getByTestId('commissioner-filter-label').filter({ visible: true });
 const resetButton = (page: Page) => page.getByRole('button', { name: 'Reset All Filters' });
@@ -121,7 +122,7 @@ test('HOME-01 / and /home show the same screen with the Draft table', async ({ p
   for (const route of ['/', '/home']) {
     await openHomeFor(page, tag, route);
 
-    await expect(page.getByRole('heading', { name: 'Welcome to Hoot Draft!' })).toBeVisible();
+    await expect(homeHeading(page)).toBeVisible();
     for (const column of COLUMNS) {
       await expect(sortHeader(page, column)).toBeVisible();
     }
@@ -234,6 +235,13 @@ test('HOME-05 the Commissioner search gives at most 10 suggestions and filters b
   await expect(commissionerSearch(page)).toBeVisible();
   await expect(commissionerLabel(page)).toBeHidden();
   await expect(draftRows(page)).toHaveCount(2);
+
+  const typed = tagged(tag, 'cm01');
+  await commissionerSearch(page).fill(typed);
+  await expect(page.getByRole('option').locator('strong')).toHaveText(new RegExp(`^${escapeRegExp(typed)}$`, 'i'));
+  await commissionerSearch(page).press('Tab');
+  await expect(commissionerLabel(page)).toContainText(commissioners[0].name);
+  await expectDraftNames(page, [first.name]);
 });
 
 test('HOME-06 each header sorts ascending, then descending, then not at all', async ({ page, setup }) => {

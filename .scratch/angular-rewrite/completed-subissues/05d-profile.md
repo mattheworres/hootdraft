@@ -4,7 +4,7 @@
 
 **Blocked by:** 05a
 
-**Status:** awaiting-human-review
+**Status:** completed
 
 - [x] Profile screen with its validation messages and the email change warning
 - [x] A change of email or password logs the viewer out, as the API answer says

@@ -162,7 +162,7 @@ Each function waits up to ten seconds for the email. `link` is the emailed link,
 
 ### Navigation: `helpers/navigation.ts`
 
-`userLink(page, name)` finds the link in the navigation that shows the logged-in user's name. `profileHeading(page)` finds the heading of the profile screen. `logoLink(page)` finds the logo link, which opens /home. `inviteFriendLink(page)` finds the **Invite A Friend** link. `expectFooterHidden(page)` checks that the footer is hidden. Call it once the screen has loaded. `expectLoginRoute(page)` checks that the client went to the login screen. `adminMenuButton(page)` finds the **Admin Stuff** menu button, which only an Admin sees.
+`userLink(page, name)` finds the link in the navigation that shows the logged-in user's name. `profileHeading(page)` finds the heading of the profile screen. `homeHeading(page)` finds the heading of the home screen. `logoLink(page)` finds the logo link, which opens /home. `inviteFriendLink(page)` finds the **Invite A Friend** link. `expectFooterHidden(page)` checks that the footer is hidden. Call it once the screen has loaded. `expectLoginRoute(page)` checks that the client went to the login screen. `adminMenuButton(page)` finds the **Admin Stuff** menu button, which only an Admin sees.
 
 `expectMenuLinksOpenRoutes(page, { linkByName, reopen }, routes)` selects each link of an open menu and checks its route. `routes` is a list of `{ link, url }`. `reopen` opens the menu again after each link.
 
@@ -261,7 +261,7 @@ await expectLoadingUntilReleased(page, release);
 
 ### Tables: `helpers/table.ts`
 
-`leagueSearch(page)` finds the "Search Leagues..." box of a Draft table. `sortHeader(page, name)` finds a sort header by its name. `columnOnPage(rows, column)` reads the visible text of one cell in each row, in table order.
+`leagueSearch(page)` finds the "Search Leagues..." box of a Draft table. `draftRows(page)` finds the Draft rows of the table on the home screen. `sortHeader(page, name)` finds a sort header by its name. `columnOnPage(rows, column)` reads the visible text of one cell in each row, in table order.
 
 ### Draft screen: `helpers/draft-screen.ts`
 

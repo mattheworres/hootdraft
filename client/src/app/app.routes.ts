@@ -15,14 +15,17 @@ function requiresLogin(canActivate: CanActivateFn[]): boolean {
 }
 
 /**
- * A route of a screen that a later phase of AngularRewrite.md builds. Until then it shows a placeholder. Each phase
- * replaces `loadComponent` with the screen's own component.
+ * A route of a screen. Without `loadComponent` it shows a placeholder, for a screen that a later phase of
+ * AngularRewrite.md builds.
  */
 function screen(
   path: string,
   name: string,
   canActivate: CanActivateFn[] = [],
-  { usesWholeScreen = false } = {},
+  {
+    usesWholeScreen = false,
+    loadComponent = () => import('./features/placeholder/placeholder'),
+  }: { usesWholeScreen?: boolean; loadComponent?: Route['loadComponent'] } = {},
 ): Route {
   const data: ScreenData = {
     screen: name,
@@ -30,12 +33,7 @@ function screen(
     usesWholeScreen,
   };
 
-  return {
-    path,
-    loadComponent: () => import('./features/placeholder/placeholder'),
-    data,
-    canActivate,
-  };
+  return { path, loadComponent, data, canActivate };
 }
 
 const AUTH_ROUTE_DATA: ScreenData = { authRoute: true };
@@ -68,10 +66,12 @@ function anonymousLinkScreen(path: string, loadComponent: Route['loadComponent']
   );
 }
 
+const homeComponent = () => import('./features/home/home');
+
 // The 26 URLs of the AngularJS client (app/features/*/*.routes.js), unchanged
 export const routes: Routes = [
-  screen('', 'Home', [sessionCheckedGuard]),
-  screen('home', 'Home', [sessionCheckedGuard]),
+  screen('', 'Home', [sessionCheckedGuard], { loadComponent: homeComponent }),
+  screen('home', 'Home', [sessionCheckedGuard], { loadComponent: homeComponent }),
 
   anonymousScreen('login', () => import('./features/authentication/login')),
   anonymousScreen('lostPassword', () => import('./features/authentication/lost-password')),
