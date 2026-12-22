@@ -3,9 +3,9 @@
 namespace HootDraft\Controller\Commish;
 
 /** Which Pick of which Draft a request is about. */
-final readonly class PickKey
+final class PickKey
 {
-  public function __construct(public int $draftId, public int $pickId)
+  public function __construct(public readonly int $draftId, public readonly int $pickId)
   {
   }
 }

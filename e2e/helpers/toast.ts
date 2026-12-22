@@ -1,6 +1,7 @@
 import { expect, Page } from '@playwright/test';
 import { Credentials } from './api';
 import { expectLoginRoute } from './navigation';
+import { waitForNetworkIdleBounded } from './network';
 
 /** The message of the toast for an API answer with status 500. */
 export const SERVER_ERROR_TOAST = "Whoops! We hit a snag - looks like it's on our end (500)";
@@ -23,7 +24,7 @@ export async function expectToast(page: Page, toast: { message: string | RegExp;
  * first toast shows, so it cannot see a second one that arrives a moment later.
  */
 export async function expectSingleToast(page: Page, message: string): Promise<void> {
-  await page.waitForLoadState('networkidle');
+  await waitForNetworkIdleBounded(page);
   await expect(page.getByText(message, { exact: true })).toHaveCount(1);
 }
 

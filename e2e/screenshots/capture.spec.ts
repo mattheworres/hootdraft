@@ -1,6 +1,7 @@
 import { Browser } from '@playwright/test';
 import { ApiSetup } from '../helpers/api';
 import { openRoute } from '../helpers/draft-screen';
+import { waitForNetworkIdleBounded } from '../helpers/network';
 import { test } from '../helpers/test';
 import { compareImages } from './compare';
 import { CHANGED_PERCENT, ScreenImage } from './report';
@@ -19,7 +20,7 @@ async function capture(browser: Browser, api: ApiSetup, baseURL: string, screen:
     const page = await context.newPage();
     await openRoute(page, screen.route, screen.loaded(page));
     await screen.step?.(page);
-    await page.waitForLoadState('networkidle');
+    await waitForNetworkIdleBounded(page);
     await page.evaluate(() => document.fonts.ready);
 
     return await page.screenshot({

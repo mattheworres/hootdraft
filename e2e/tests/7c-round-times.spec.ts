@@ -14,6 +14,7 @@ import {
 import { cancelButton } from '../helpers/form';
 import { failApiRequest, recordApiRequests, waitForApiResponse } from '../helpers/intercept';
 import { expectLoginRoute } from '../helpers/navigation';
+import { waitForNetworkIdleBounded } from '../helpers/network';
 import { expect, test } from '../helpers/test';
 import { VISIBLE_TEXT } from '../helpers/text';
 import { expectToast, SERVER_ERROR_TOAST } from '../helpers/toast';
@@ -282,7 +283,7 @@ test('TIMES-09 an out-of-range value disables Save Timers and sends no request',
   await expect(saveButton(page)).toBeDisabled();
   await saveButton(page).click({ force: true });
 
-  await page.waitForLoadState('networkidle');
+  await waitForNetworkIdleBounded(page);
   expect(saves).toEqual([]);
 });
 

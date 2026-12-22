@@ -3,13 +3,13 @@
 namespace HootDraft\Domain\Models;
 
 /** What a signed-in user submits to change their profile; `password` is their current one. */
-final readonly class ProfileUpdateRequest {
+final class ProfileUpdateRequest {
   public function __construct(
-    public string $emailAddress,
-    public string $name,
-    public string $password,
-    public string $newPassword,
-    public string $newConfirmedPassword,
+    public readonly string $emailAddress,
+    public readonly string $name,
+    public readonly string $password,
+    public readonly string $newPassword,
+    public readonly string $newConfirmedPassword,
   ) {
   }
 }
