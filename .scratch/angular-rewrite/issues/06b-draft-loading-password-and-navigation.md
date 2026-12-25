@@ -1,0 +1,22 @@
+# 06b: Draft loading, Draft Password, and Draft navigation
+
+**What to build:** Route group 6A of `docs/flow-inventory.md`: the part that each route with a Draft ID shares. That is the Draft navigation bar, the Commissioner Toolbox menu, the "Unable to load draft" panel, and the Draft Password prompt. The Draft routes that a later sub-ticket builds keep their placeholder inside this part. Part of ticket 06.
+
+**Blocked by:** 06a
+
+**Status:** ready-for-agent
+
+- [ ] The Draft navigation bar for each Draft status, with the **Picks** menu and the **Stats** and **Depth Charts** links where they apply
+- [ ] The **Commissioner Toolbox** menu for the Commissioner and for an Admin. Its actions are ticket 07b: here they only need to show
+- [ ] The "Connection Issues" panel after five failed polls (DRAFT-12)
+- [ ] A missing Draft shows the "Unable to load draft" panel and one toast (W-07)
+- [ ] The "Draft Locked" panel shows the Commissioner name (W-08). The Draft Password prompt shows, and a wrong Draft Password shows it again (PW-03). A correct Draft Password opens each route of the Draft with no dialog, for the life of the tab (PW-02)
+- [ ] On a locked Draft, each Draft route shows only the panel and the dialog (W-09)
+- [ ] The close button (×) of the Draft Password dialog closes it, the same as **Cancel** (W-10)
+- [ ] `RouteHistoryStore` only answers for auth screens and their guards. Give it the route before the current one, so that a Draft screen can send the viewer to the previous route (W-06). Ticket 06d (BOARD-01) and the later Draft screens use it
+- [ ] The HTML layout matches the AngularJS templates, except for Angular-specific details
+- [ ] Unit tests for store logic, written test-first
+- [ ] The inventory rows of this route group pass on the new client in four browsers and are marked as migrated, except PW-11: it needs the Draft Board, so ticket 06d marks it
+- [ ] Mark the rows of phase 5 that need a Draft screen: LOGIN-03, LOGIN-04, LOGIN-13, REG-09, VERIFY-04, LOST-05, RESET-06, INVITE-06, PROFILE-02. `openDraftScreen` in `e2e/helpers/draft-screen.ts` waits for the Draft navigation bar only. LOGIN-04 also opens the Draft Board first: if it needs more than the placeholder, leave it for 06d
+- [ ] The screens are in the screenshot report and the differences are reviewed. Follow "When you migrate a route group" in `e2e/README.md`
+- [ ] Before the commit, give the human reviewer a commit message that also serves as the pull request description, and state each remaining screenshot difference in the hand-off message

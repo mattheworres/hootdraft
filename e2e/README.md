@@ -285,6 +285,10 @@ The AngularJS toast has no role and no `data-testid`, so this helper asserts the
 
 `expectToast` passes when the first toast shows, so it cannot see a duplicate that arrives a moment later. `expectSingleToast(page, message)` waits for the network to go quiet, then asserts exactly one toast with that message.
 
+### Network idle: `helpers/network.ts`
+
+`waitForNetworkIdleBounded(page)` waits for the network to go idle, but gives up after 5 seconds and lets the caller go on. With a completed reCAPTCHA box on the page, Chromium sometimes never reports an idle network, though no request is pending. The cause is unknown, so the wait is bounded. The screenshot report and the specs that need a quiet page use it.
+
 ## Screenshot report
 
 A review aid that compares the appearance of the two clients. It is not a gate. For each screen, it captures the old client and the new client in Chromium at one desktop viewport (1280 x 720), as a full page. The report is a static page, `screenshot-report/index.html`. For each screen, it shows the old capture, the new capture, an overlay with the changed pixels in magenta, and the percentage of changed pixels. The largest difference is first. A screen that the tool cannot capture is above them, with its error.

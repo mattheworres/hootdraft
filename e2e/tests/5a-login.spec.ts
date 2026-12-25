@@ -20,6 +20,7 @@ import {
   userLink,
 } from '../helpers/navigation';
 import { readEmailVerificationKey, readResetKey } from '../helpers/mailpit';
+import { waitForNetworkIdleBounded } from '../helpers/network';
 import { expect, test } from '../helpers/test';
 import { setEmailVerificationKeyTime } from '../helpers/timestamps';
 import { expectAlreadyLoggedInToast, expectToast, EXPIRED_SESSION_TOAST, SERVER_ERROR_TOAST } from '../helpers/toast';
@@ -60,7 +61,7 @@ async function reloadAfterSessionEnds(
   await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
   // The button shows once /me answers. A request of the screen that is still in flight would get the 401 and end
   // the session in this page, so the reload would find no session and show no toast.
-  await page.waitForLoadState('networkidle');
+  await waitForNetworkIdleBounded(page);
 
   await commissioner.api.post('logout');
   await page.reload();
