@@ -56,4 +56,41 @@ describe('RouteHistoryStore', () => {
 
     expect(setUp().history.previousUrl()).toBe('/draft/7');
   });
+
+  it('gives the route before the current one to a Draft screen (W-06)', async () => {
+    const { history, router } = setUp();
+
+    await router.navigateByUrl('/draft/1');
+    await router.navigateByUrl('/draft/2/board');
+
+    expect(history.routeBeforeCurrent()).toBe('/draft/1');
+  });
+
+  it('gives /home when the Draft screen is the first route of the tab', async () => {
+    const { history, router } = setUp();
+
+    await router.navigateByUrl('/draft/2/board');
+
+    expect(history.routeBeforeCurrent()).toBe('/home');
+  });
+
+  it('skips auth routes when it gives the route before the current one', async () => {
+    const { history, router } = setUp();
+
+    await router.navigateByUrl('/draft/1');
+    await router.navigateByUrl('/login');
+    await router.navigateByUrl('/draft/2/board');
+
+    expect(history.routeBeforeCurrent()).toBe('/draft/1');
+  });
+
+  it('does not make the current route its own previous route', async () => {
+    const { history, router } = setUp();
+
+    await router.navigateByUrl('/draft/1');
+    await router.navigateByUrl('/login');
+    await router.navigateByUrl('/draft/1');
+
+    expect(history.routeBeforeCurrent()).toBe('/home');
+  });
 });
