@@ -5,9 +5,13 @@ import { boardRoute } from '../helpers/draft-board';
 import {
   DRAFT_POLL_MS,
   draftIndexRoute,
+  draftPasswordHeading,
   expectNoDraftPolls,
+  LOAD_WARNING,
   openDraftScreen,
   openDraftScreenWithClock,
+  toolboxButton,
+  toolboxMenu,
   tradesRoute,
 } from '../helpers/draft-screen';
 import { expectLoginRoute, expectMenuLinksOpenRoutes, logoLink } from '../helpers/navigation';
@@ -19,22 +23,19 @@ import { expectToast } from '../helpers/toast';
 // Route group 6A of docs/flow-inventory.md. Each test name starts with the row ID.
 
 const FAILED_POLLS_BEFORE_PANEL = 5;
-const LOAD_WARNING = 'We seem to be having trouble loading this draft, possibly due to network connectivity issues';
 const PASSWORD = 'draft-secret';
 const DEPTH_CHART = [{ position: 'QB', slots: 1 }];
 
 const pageBody = (page: Page) => page.locator('#page_body');
 const draftNav = (page: Page) => page.getByTestId('draft-navigation');
 const navLink = (page: Page, name: string) => draftNav(page).getByRole('link', { name });
-const toolboxButton = (page: Page) => draftNav(page).getByRole('button', { name: 'Commissioner Toolbox' });
-const toolboxLinks = (page: Page) => page.getByTestId('commissioner-toolbox-menu').getByRole('link');
+const toolboxLinks = (page: Page) => toolboxMenu(page).getByRole('link');
 const picksButton = (page: Page) => draftNav(page).getByRole('button', { name: 'Picks' });
 // The open dialog hides the panel from the accessibility tree, so the panel has a test ID
 const lockedPanel = (page: Page) => page.getByTestId('draft-locked-panel');
 const lockedHeading = (page: Page) => lockedPanel(page).getByText('Draft Locked');
 const modalDialog = (page: Page) => page.getByRole('dialog');
 const passwordField = (page: Page) => modalDialog(page).getByRole('textbox');
-const passwordHeading = (page: Page) => page.getByRole('heading', { name: 'Draft is password protected' });
 const enterPasswordButton = (page: Page) => modalDialog(page).getByRole('button', { name: 'Enter password' });
 const connectionIssuesHeading = (page: Page) => page.getByRole('heading', { name: 'Connection Issues' });
 const lastFivePicksHeading = (page: Page) => page.getByRole('heading', { name: 'Last 5 Picks' });
@@ -93,7 +94,7 @@ async function expectUnlocked(page: Page) {
 
 async function expectLockedScreen(page: Page) {
   await expect(lockedHeading(page)).toBeVisible();
-  await expect(passwordHeading(page)).toBeVisible();
+  await expect(draftPasswordHeading(page)).toBeVisible();
 }
 
 // The open dialog hides the page from the accessibility tree, so this asserts the visible text
@@ -360,6 +361,8 @@ test('DRAFT-12 failed polls show the warning toast, and five failures show the p
 
   await expect(connectionIssuesHeading(page)).toBeVisible();
   await expect(lastFivePicksHeading(page)).toBeHidden();
+  // Only the Draft content goes: the viewer keeps the navigation bar
+  await expect(navLink(page, 'Draft Board')).toBeVisible();
   const failedPolls = requests.length;
   await page.clock.runFor(DRAFT_POLL_MS * 3);
   expect(requests).toHaveLength(failedPolls);
@@ -448,7 +451,7 @@ test('PW-04 Cancel closes the dialog, and the panel link opens it again', async 
 
   await lockedPanel(page).getByRole('link', { name: 'provide a password' }).click();
 
-  await expect(passwordHeading(page)).toBeVisible();
+  await expect(draftPasswordHeading(page)).toBeVisible();
 });
 
 test('PW-05 the login link of the dialog closes it and opens /login', async ({ page, setup }) => {
@@ -518,6 +521,30 @@ test('PW-10 the close button of the dialog closes it like Cancel', async ({ page
 
   await expect(modalDialog(page)).toHaveCount(0);
   await expect(lockedHeading(page)).toBeVisible();
+});
+
+test('PW-01 the dialog shows again on the next route of a locked Draft', async ({ page, setup }) => {
+  const { draft } = await lockedDraft(setup);
+  await page.goto(tradesRoute(draft));
+  await modalDialog(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(modalDialog(page)).toHaveCount(0);
+
+  await navLink(page, draft.name).click();
+
+  await expect(page).toHaveURL(draftIndexRoute(draft));
+  await expect(draftPasswordHeading(page)).toBeVisible();
+});
+
+test('PW-01 an empty Draft Password field shows "Password is missing" once the viewer leaves it', async ({
+  page,
+  setup,
+}) => {
+  await gotoLockedDraft(page, setup);
+
+  await passwordField(page).focus();
+  await passwordField(page).blur();
+
+  await expect(modalDialog(page).getByText('Password is missing')).toBeVisible();
 });
 
 test('PW-11 a second viewer sees a new Pick on the Draft Board after the next poll', async ({

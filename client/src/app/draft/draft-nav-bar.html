@@ -1,0 +1,83 @@
+<nav
+  data-testid="draft-navigation"
+  class="navbar navbar-inverse navbar-draft navbar-default"
+  role="navigation"
+  [class.hidden]="identity() === null"
+>
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-xs-12 col-sm-2 col-md-2 navbar-header-middle">
+        <button
+          type="button"
+          class="navbar-toggle collapsed"
+          [class.collapsed]="menu.collapsed()"
+          [attr.aria-expanded]="!menu.collapsed()"
+          (click)="menu.toggle()"
+        >
+          <span class="sr-only">Toggle navigation</span>
+          <span class="icon-bar"></span>
+          <span class="icon-bar"></span>
+          <span class="icon-bar"></span>
+        </button>
+        @if (identity(); as identity) {
+          <a class="navbar-brand" [routerLink]="['/draft', identity.id]" (click)="menu.close()">{{
+            identity.name
+          }}</a>
+        }
+      </div>
+      <div
+        class="col-xs-12 col-sm-7 col-md-9 navbar-header-left collapse navbar-collapse"
+        [class.in]="!menu.collapsed()"
+      >
+        <ul class="nav navbar-nav">
+          @for (link of navLinks(); track link.label) {
+            <li>
+              <a [routerLink]="link.route" (click)="menu.close()">
+                <i class="fa {{ link.icon }}"></i>&nbsp;&nbsp; {{ link.label }}
+              </a>
+            </li>
+          }
+          <li class="dropdown" hdDropdown [class.hidden]="picksLinks().length === 0">
+            <a href="#" class="dropdown-toggle" hdDropdownToggle role="button">
+              <i class="fa fa-check-square"></i>&nbsp;&nbsp; Picks
+              <span class="caret"></span>
+            </a>
+            <ul class="dropdown-menu">
+              @for (link of picksLinks(); track link.label) {
+                <li>
+                  <a [routerLink]="link.route" hdDropdownItem (click)="menu.close()">
+                    <i class="fa {{ link.icon }}"></i>
+                    &nbsp;{{ link.label }}
+                  </a>
+                </li>
+              }
+            </ul>
+          </li>
+          <li class="dropdown" hdDropdown [class.hidden]="toolboxEntries().length === 0">
+            <a href="#" class="dropdown-toggle" hdDropdownToggle role="button">
+              <i class="fa fa-cogs"></i>&nbsp;&nbsp; Commissioner Toolbox
+              <span class="caret"></span>
+            </a>
+            <ul class="dropdown-menu" data-testid="commissioner-toolbox-menu">
+              @for (entry of toolboxEntries(); track entry.label) {
+                <li>
+                  @if (entry.route; as route) {
+                    <a [routerLink]="route" hdDropdownItem (click)="menu.close()">
+                      <i class="fa {{ entry.icon }}"></i>
+                      &nbsp;{{ entry.label }}
+                    </a>
+                  } @else {
+                    <a href="#" hdDropdownItem (click)="confirmEntry($event, entry)">
+                      <i class="fa {{ entry.icon }}"></i>
+                      &nbsp;{{ entry.label }}
+                    </a>
+                  }
+                </li>
+              }
+            </ul>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</nav>

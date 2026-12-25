@@ -1,7 +1,7 @@
 import { Locator, Page } from '@playwright/test';
 import { Draft, LoggedInUser, unique } from '../helpers/api';
 import { knownFailureOnAngularJs } from '../helpers/client';
-import { draftIndexRoute, visiblePanel } from '../helpers/draft-screen';
+import { draftIndexRoute, draftPasswordHeading, visiblePanel } from '../helpers/draft-screen';
 import { cancelButton, workingModal } from '../helpers/form';
 import { failApiRequest, holdApiResponses } from '../helpers/intercept';
 import { expectLoginRoute } from '../helpers/navigation';
@@ -192,7 +192,7 @@ test('CREATE-03 a Draft with a password has the lock icon and a locked panel for
   const viewer = await newViewerPage();
   await viewer.goto(route);
   await expect(viewer.getByTestId('draft-locked-panel').getByText('Draft Locked')).toBeVisible();
-  await expect(viewer.getByRole('dialog').getByRole('heading', { name: 'Draft is password protected' })).toBeVisible();
+  await expect(draftPasswordHeading(viewer)).toBeVisible();
 });
 
 test('CREATE-04 Depth Charts on lists the default positions and makes # of Rounds the sum of the slots', async ({
