@@ -1,6 +1,7 @@
 import { Locator, Page } from '@playwright/test';
 import { ApiSetup, Draft, LoggedInUser, SelectedPick, unique } from '../helpers/api';
 import { knownFailureOnAngularJs } from '../helpers/client';
+import { pauseClock } from '../helpers/clock';
 import {
   boardPicks,
   boardRoute,
@@ -238,12 +239,16 @@ test('BOARD-08 the flip clock is replaced by "Time\'s up!" when the pick timer r
 }) => {
   const commissioner = await setup.registerCommissioner();
   const draft = await timedDraft(setup, commissioner, 600);
-  // 15 seconds remain: the helper waits 2 of them for the API cache, and a loaded runner needs the rest to open the board
-  await setDraftStartTime(draft.id, { seconds: 585 });
+  // 60 seconds leave room for a slow load. The test then reads what is left
+  await setDraftStartTime(draft.id, { seconds: 540 });
   await openBoardWithClock(page, draft);
   await expect(pickTimer(page)).toBeVisible();
 
-  await page.clock.runFor(20_000);
+  await pauseClock(page);
+  const remaining = await flipClockSeconds(page);
+  await page.clock.runFor((remaining + 1) * 1000);
+  // The hide animation of the flip clock needs timers and animation frames, so let the clock run again
+  await page.clock.resume();
 
   await expectTimeUp(page, draft.managers[0].name);
   await expect(pickTimer(page)).toBeHidden();

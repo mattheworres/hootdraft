@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 05
 
-**Status:** awaiting-human-review
+**Status:** completed
 
 - [x] A draft store (SignalStore) that replaces `app/features/shared/services/draft.service.js`: it loads a Draft by the `:draft_id` of the route, holds its status (loading, loaded, not found, locked by a Draft Password, error), and exposes signals to the screens
 - [x] A "draft updates" source interface with one implementation, polling, each 2.75 seconds. Polling runs only while the Draft is In Progress and is not locked by a Draft Password. A Setting Up Draft is not polled (W-11). The store does not know that the source is polling

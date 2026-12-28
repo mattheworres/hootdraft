@@ -13,5 +13,6 @@
 - [ ] The HTML layout matches the AngularJS templates, except for Angular-specific details
 - [ ] Unit tests for store logic, written test-first
 - [ ] The inventory rows of this route group pass on the new client in four browsers and are marked as migrated. INDEX-12 to INDEX-17 are multi-viewer rows
+- [ ] The rows that ticket 06b left for this screen pass and are marked as migrated: DRAFT-09, DRAFT-12, PW-02, PW-07, PW-08, and LOGIN-04. LOGIN-04 needs the **Enter Pick** link
 - [ ] The screens are in the screenshot report and the differences are reviewed. Follow "When you migrate a route group" in `e2e/README.md`
 - [ ] Before the commit, give the human reviewer a commit message that also serves as the pull request description, and state each remaining screenshot difference in the hand-off message

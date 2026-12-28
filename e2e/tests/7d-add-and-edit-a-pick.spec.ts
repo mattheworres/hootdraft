@@ -1,6 +1,7 @@
 import { BrowserContext, Page } from '@playwright/test';
 import { ApiSetup, Draft, LoggedInUser, PickEntry, unique } from '../helpers/api';
 import { knownFailureOnAngularJs } from '../helpers/client';
+import { installClock } from '../helpers/clock';
 import { boardPicks, boardRoute } from '../helpers/draft-board';
 import {
   commishActions,
@@ -439,7 +440,7 @@ test('ADDPICK-11 entering the last Pick shows the working modal, then the Comple
   const { commissioner, draft } = await newInProgressDraft(context, setup, { rounds: 1 });
   await setup.addPick(commissioner, draft);
   const name = { firstName: unique('Last'), lastName: unique('Pick') };
-  await page.clock.install();
+  await installClock(page);
   await openAddPick(page, draft);
   await fillManualEntry(page, name);
 

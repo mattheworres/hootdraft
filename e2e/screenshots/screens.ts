@@ -1,9 +1,17 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { ApiSetup, DraftStatus, LoggedInUser, unique } from '../helpers/api';
 import { boardPicks, boardRoute } from '../helpers/draft-board';
-import { DraftRoute, draftIndexRoute, draftName } from '../helpers/draft-screen';
+import {
+  DraftRoute,
+  draftIndexRoute,
+  draftName,
+  draftPasswordHeading,
+  LOAD_WARNING,
+  toolboxButton,
+  toolboxMenu,
+} from '../helpers/draft-screen';
 import { emailField } from '../helpers/form';
-import { fulfillApiRequest } from '../helpers/intercept';
+import { failApiRequest, fulfillApiRequest } from '../helpers/intercept';
 import { homeHeading, inviteDialogHeading, inviteFriendLink, profileHeading } from '../helpers/navigation';
 import { linkPath, readResetKey, withWrongKey } from '../helpers/mailpit';
 import { completeRecaptcha, recaptchaCheckbox } from '../helpers/recaptcha';
@@ -20,6 +28,8 @@ export interface ScreenState {
   mask?: (page: Page) => Locator[];
   /** Runs once the screen has loaded, for a screen that shows only after a click, such as a dialog. */
   step?: (page: Page) => Promise<void>;
+  /** Overrides the 30 second test timeout, for a screen whose step takes real time, such as five failed polls. */
+  timeoutMs?: number;
 }
 
 export interface Screen {
@@ -39,9 +49,25 @@ const draftScreen = (name: string, route: DraftRoute, status: DraftStatus): Scre
   },
 });
 
+/** The Draft index as the Commissioner of the Draft sees it. */
+const commissionerDraftScreen = (name: string, status: DraftStatus, step?: ScreenState['step']): Screen => ({
+  name,
+  setup: async (api) => {
+    const commissioner = await api.registerCommissioner();
+    const draft = await api.createDraft(commissioner, { status });
+
+    return { route: draftIndexRoute(draft), user: commissioner, loaded: (page) => draftName(page, draft), step };
+  },
+});
+
+async function openToolbox(page: Page): Promise<void> {
+  await toolboxButton(page).click();
+  await toolboxMenu(page).getByRole('link').first().waitFor();
+}
+
 async function waitForSettledToast(page: Page, text: string): Promise<void> {
-  // The AngularJS toast fades in, and a capture during the fade leaves it out
-  await page.getByText(text, { exact: true }).waitFor();
+  // The AngularJS toast fades in, and a capture during the fade leaves it out. It shows some toasts twice
+  await page.getByText(text, { exact: true }).first().waitFor();
   await expect(page.locator('.ng-animate')).toHaveCount(0);
 }
 
@@ -229,7 +255,55 @@ export const SCREENS: Screen[] = [
       },
     }),
   },
+  draftScreen('Draft, Setting Up', draftIndexRoute, 'Setting Up'),
+  draftScreen('Draft, In Progress', draftIndexRoute, 'In Progress'),
   draftScreen('Draft, Complete', draftIndexRoute, 'Complete'),
+  commissionerDraftScreen('Draft, In Progress, Commissioner', 'In Progress'),
+  commissionerDraftScreen('Draft, Commissioner Toolbox, Setting Up', 'Setting Up', openToolbox),
+  commissionerDraftScreen('Draft, Commissioner Toolbox, In Progress', 'In Progress', openToolbox),
+  commissionerDraftScreen('Draft, Commissioner Toolbox, Complete', 'Complete', openToolbox),
+  {
+    name: 'Unable to load draft',
+    setup: async () => ({
+      // No Draft has this ID. AngularJS never shows the panel (W-07), so the two clients differ here
+      route: '/draft/2147483647',
+      loaded: (page) => page.getByText(LOAD_WARNING, { exact: true }).first(),
+      step: (page) => waitForSettledToast(page, LOAD_WARNING),
+    }),
+  },
+  {
+    name: 'Draft Locked',
+    setup: async (api) => {
+      const commissioner = await api.registerCommissioner();
+      const draft = await api.createDraft(commissioner, { status: 'In Progress', password: 'secret-pw' });
+
+      return {
+        route: draftIndexRoute(draft),
+        // The Draft Password dialog opens by itself on a locked Draft
+        loaded: draftPasswordHeading,
+      };
+    },
+  },
+  {
+    name: 'Connection Issues',
+    setup: async (api) => {
+      const draft = await api.createDraft(await api.registerCommissioner(), { status: 'In Progress' });
+
+      return {
+        route: draftIndexRoute(draft),
+        loaded: (page) => draftName(page, draft),
+        // Five real polls take about 14 seconds on each of the two captures
+        timeoutMs: 90_000,
+        // The warning toast of the failed polls may show in one capture and not the other
+        mask: (page) => [page.locator('#toast-container')],
+        step: async (page) => {
+          // Each poll fails; after five, the panel shows and polling stops (DRAFT-12)
+          await failApiRequest(page, { path: `draft/${draft.id}` });
+          await page.getByRole('heading', { name: 'Connection Issues' }).waitFor({ timeout: 30_000 });
+        },
+      };
+    },
+  },
   {
     name: 'Draft Board, In Progress',
     setup: async (api) => {

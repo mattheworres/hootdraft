@@ -1,5 +1,6 @@
 import { BrowserContext, expect, Locator, Page } from '@playwright/test';
 import { ApiSetup, Draft, DraftStatus, LoggedInUser } from './api';
+import { installClock } from './clock';
 import { recordApiRequests } from './intercept';
 import { VISIBLE_TEXT } from './text';
 import { expectToast } from './toast';
@@ -24,7 +25,7 @@ export async function openRoute(page: Page, route: string, loaded: Locator): Pro
 
 /** Installs the Playwright clock, then opens a route. Move the clock by `DRAFT_POLL_MS` to run the next poll. */
 export async function openWithClock(page: Page, route: string, loaded: Locator): Promise<void> {
-  await page.clock.install();
+  await installClock(page);
   await openRoute(page, route, loaded);
 }
 
@@ -42,7 +43,7 @@ export async function openDraftScreen(page: Page, draft: Draft): Promise<string>
 
 /** Installs the Playwright clock, then opens the Draft screen. Move the clock by `DRAFT_POLL_MS` to run the next poll. */
 export async function openDraftScreenWithClock(page: Page, draft: Draft): Promise<string> {
-  await page.clock.install();
+  await installClock(page);
 
   return openDraftScreen(page, draft);
 }
@@ -59,6 +60,18 @@ export const tradeAssets = (trade: Locator) => trade.getByTestId('trade-asset');
 
 /** The API path of the Managers of a Draft. */
 export const managersApiPath = (draft: Pick<Draft, 'id'>) => `draft/${draft.id}/managers`;
+
+/** The warning toast of a Draft that fails to load, or whose poll fails. */
+export const LOAD_WARNING =
+  'We seem to be having trouble loading this draft, possibly due to network connectivity issues';
+
+/** The heading of the Draft Password dialog of a locked Draft. */
+export const draftPasswordHeading = (page: Page) =>
+  page.getByRole('dialog').getByRole('heading', { name: 'Draft is password protected' });
+
+/** The **Commissioner Toolbox** button of the Draft navigation bar, and the menu that it opens. */
+export const toolboxButton = (page: Page) => page.getByRole('button', { name: 'Commissioner Toolbox' });
+export const toolboxMenu = (page: Page) => page.getByTestId('commissioner-toolbox-menu');
 
 /** The warning toast of a Draft screen that needs a Draft past Setting Up. */
 export const SETTING_UP_TOAST = 'Draft is still setting up';

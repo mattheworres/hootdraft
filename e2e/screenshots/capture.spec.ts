@@ -40,6 +40,10 @@ async function capture(browser: Browser, api: ApiSetup, baseURL: string, screen:
 for (const { name, setup: setUpScreen } of SCREENS) {
   test(name, async ({ browser, page, setup }, testInfo) => {
     const screen = await setUpScreen(setup);
+
+    if (screen.timeoutMs) {
+      test.setTimeout(screen.timeoutMs);
+    }
     const oldPng = await capture(browser, setup, OLD_CLIENT_URL, screen);
     const newPng = await capture(browser, setup, NEW_CLIENT_URL, screen);
     const { changedPercent, overlay } = await compareImages(page, oldPng, newPng);

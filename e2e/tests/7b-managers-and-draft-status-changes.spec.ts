@@ -1,12 +1,15 @@
 import { BrowserContext, Page } from '@playwright/test';
 import { ApiSetup, Draft, DraftOptions, LoggedInUser, unique } from '../helpers/api';
 import { knownFailureOnAngularJs } from '../helpers/client';
+import { installClock, pauseClock } from '../helpers/clock';
 import {
   commishActions,
   draftIndexRoute,
   expectInProgressCommishView,
   openDraftScreen,
   openRoute,
+  toolboxButton,
+  toolboxMenu,
   visiblePanel,
 } from '../helpers/draft-screen';
 import {
@@ -59,8 +62,7 @@ const cancelIcon = (page: Page, index: number) => managerRow(page, index).getByT
 const startButton = (page: Page) => commishActions(page).getByRole('button', { name: 'Start!' });
 const resetButton = (page: Page) => commishActions(page).getByRole('button', { name: 'Reset' });
 const deleteButton = (page: Page) => commishActions(page).getByRole('button', { name: 'Delete' });
-const toolbox = (page: Page) => page.getByRole('button', { name: 'Commissioner Toolbox' });
-const toolboxItem = (page: Page, name: string) => page.getByTestId('commissioner-toolbox-menu').getByText(name);
+const toolboxItem = (page: Page, name: string) => toolboxMenu(page).getByText(name);
 const promptDialog = (page: Page, title: string) =>
   dialog(page).filter({ has: page.getByRole('heading', { name: title }) });
 
@@ -484,10 +486,9 @@ test('MGR-13 Randomize Order asks to confirm, shows a countdown, and saves the n
   const names = threeManagers();
   const commissioner = await setup.logInNewCommissioner(context);
   const draft = await settingUpDraft(setup, commissioner, names);
-  await page.clock.install();
+  await installClock(page);
   await openIndex(page, draft);
-  // Until now the clock ran in real time
-  await page.clock.pauseAt(new Date(Date.now() + 1_000));
+  await pauseClock(page);
   const reordered = waitForApiResponse(page, { method: 'PUT', path: reorderPath(draft) });
   const countdown = page.getByTestId('randomize-countdown');
 
@@ -598,9 +599,9 @@ for (const { name, route } of SETTING_UP_ROUTES) {
   }) => {
     const commissioner = await setup.logInNewCommissioner(context);
     const draft = await settingUpDraft(setup, commissioner, threeManagers());
-    await openRoute(page, route(draft), toolbox(page));
+    await openRoute(page, route(draft), toolboxButton(page));
 
-    await toolbox(page).click();
+    await toolboxButton(page).click();
     await toolboxItem(page, 'Start Draft!').click();
     await confirmPrompt(page, START_PROMPT);
 
@@ -645,9 +646,9 @@ for (const { name, route } of IN_PROGRESS_ROUTES) {
   }) => {
     const commissioner = await setup.logInNewCommissioner(context);
     const draft = await setup.createDraft(commissioner, { status: 'In Progress' });
-    await openRoute(page, route(draft), toolbox(page));
+    await openRoute(page, route(draft), toolboxButton(page));
 
-    await toolbox(page).click();
+    await toolboxButton(page).click();
     await toolboxItem(page, 'Reset Draft').click();
     await confirmPrompt(page, RESET_PROMPT);
 
@@ -683,7 +684,7 @@ test('STATUS-07 Delete Draft in the Commissioner Toolbox deletes a Complete Draf
   const toDelete = await createDraftToDelete(setup, commissioner, { status: 'Complete', rounds: 1 });
   await openDraftScreen(page, toDelete.draft);
 
-  await toolbox(page).click();
+  await toolboxButton(page).click();
   await toolboxItem(page, 'Delete Draft').click();
   await confirmPrompt(page, DELETE_PROMPT);
 

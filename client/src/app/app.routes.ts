@@ -68,6 +68,17 @@ function anonymousLinkScreen(path: string, loadComponent: Route['loadComponent']
 
 const homeComponent = () => import('./features/home/home');
 
+// The Draft routes keep their placeholder inside the shared part of route group 6A (ticket 06b)
+function draftScreen(
+  path: string,
+  name: string,
+  options: { usesWholeScreen?: boolean } = {},
+): Route {
+  const loadComponent = () => import('./draft/draft-placeholder');
+
+  return screen(path, name, [], { ...options, loadComponent });
+}
+
 // The 26 URLs of the AngularJS client (app/features/*/*.routes.js), unchanged
 export const routes: Routes = [
   screen('', 'Home', [sessionCheckedGuard], { loadComponent: homeComponent }),
@@ -81,14 +92,14 @@ export const routes: Routes = [
   commissionerAuthScreen('profile', 'Profile', () => import('./features/authentication/profile')),
   ...anonymousLinkScreen('inviteSetup', () => import('./features/authentication/invite-setup')),
 
-  screen('draft/:draft_id', 'Draft'),
-  screen('draft/:draft_id/board', 'Draft Board', [], { usesWholeScreen: true }),
-  screen('draft/:draft_id/depth_chart', 'Depth Chart', [], { usesWholeScreen: true }),
-  screen('draft/:draft_id/trades', 'Trades'),
-  screen('draft/:draft_id/stats', 'Draft Stats'),
-  screen('draft/:draft_id/picks/manager', 'Picks by Manager'),
-  screen('draft/:draft_id/picks/round', 'Picks by Round'),
-  screen('draft/:draft_id/search', 'Search'),
+  draftScreen('draft/:draft_id', 'Draft'),
+  draftScreen('draft/:draft_id/board', 'Draft Board', { usesWholeScreen: true }),
+  draftScreen('draft/:draft_id/depth_chart', 'Depth Chart', { usesWholeScreen: true }),
+  draftScreen('draft/:draft_id/trades', 'Trades'),
+  draftScreen('draft/:draft_id/stats', 'Draft Stats'),
+  draftScreen('draft/:draft_id/picks/manager', 'Picks by Manager'),
+  draftScreen('draft/:draft_id/picks/round', 'Picks by Round'),
+  draftScreen('draft/:draft_id/search', 'Search'),
 
   screen('commish/draft/create', 'Create Draft', [commissionerGuard]),
   screen('commish/draft/:draft_id/edit', 'Edit Draft', [commissionerGuard]),
