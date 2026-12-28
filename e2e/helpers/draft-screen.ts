@@ -1,5 +1,6 @@
 import { BrowserContext, expect, Locator, Page } from '@playwright/test';
 import { ApiSetup, Draft, DraftStatus, LoggedInUser } from './api';
+import { installClock } from './clock';
 import { recordApiRequests } from './intercept';
 import { VISIBLE_TEXT } from './text';
 import { expectToast } from './toast';
@@ -24,7 +25,7 @@ export async function openRoute(page: Page, route: string, loaded: Locator): Pro
 
 /** Installs the Playwright clock, then opens a route. Move the clock by `DRAFT_POLL_MS` to run the next poll. */
 export async function openWithClock(page: Page, route: string, loaded: Locator): Promise<void> {
-  await page.clock.install();
+  await installClock(page);
   await openRoute(page, route, loaded);
 }
 
@@ -42,7 +43,7 @@ export async function openDraftScreen(page: Page, draft: Draft): Promise<string>
 
 /** Installs the Playwright clock, then opens the Draft screen. Move the clock by `DRAFT_POLL_MS` to run the next poll. */
 export async function openDraftScreenWithClock(page: Page, draft: Draft): Promise<string> {
-  await page.clock.install();
+  await installClock(page);
 
   return openDraftScreen(page, draft);
 }

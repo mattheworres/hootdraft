@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 import { Credentials, emailFor, unique } from '../helpers/api';
 import { knownFailureOnAngularJs } from '../helpers/client';
+import { installClock } from '../helpers/clock';
 import { openDraftScreenLoggedIn } from '../helpers/draft-screen';
 import {
   emailField,
@@ -168,7 +169,7 @@ test('REG-09 a logged-in Commissioner who opens /register gets a toast and goes 
 
 test('VERIFY-01 the email link verifies the email and logs the user in', async ({ page, setup }) => {
   const user = await setup.registerEmailUnverifiedUser();
-  await page.clock.install();
+  await installClock(page);
 
   const emailVerificationResponse = page.waitForResponse((response) =>
     response.url().endsWith('/api/emailVerification'),

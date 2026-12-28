@@ -1,6 +1,7 @@
 import type { TestCase } from '@playwright/test/reporter';
 import { LoggedInUser } from '../helpers/api';
 import { clientUnderTest, knownFailureOnAngularJs } from '../helpers/client';
+import { installClock, pauseClock } from '../helpers/clock';
 import { failApiRequest } from '../helpers/intercept';
 import { readEmailVerificationKey, readResetKey } from '../helpers/mailpit';
 import { migratedRowIds, migratedRowsGrep } from '../helpers/migrated-rows';
@@ -217,6 +218,27 @@ test.describe('Request intercept helper', () => {
 
     expect((await drafts).status()).toBe(503);
     expect((await style).status()).toBe(200);
+  });
+});
+
+test.describe('Clock helper', () => {
+  test('installClock runs zero-delay timers in the order that they were set', async ({ page }) => {
+    await installClock(page);
+    await page.goto('data:text/html,');
+    await pauseClock(page);
+    const order = await page.evaluateHandle(() => [] as string[]);
+
+    // The first timer is set inside a timer callback, the second from a task that is not a timer
+    await order.evaluate((list) => {
+      setTimeout(() => setTimeout(() => list.push('first'), 0), 10);
+    });
+    await page.clock.runFor(10);
+    await order.evaluate((list) => {
+      setTimeout(() => list.push('second'), 0);
+    });
+    await page.clock.runFor(1);
+
+    expect(await order.jsonValue()).toEqual(['first', 'second']);
   });
 });
 

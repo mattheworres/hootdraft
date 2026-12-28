@@ -1,6 +1,7 @@
 import { BrowserContext, Page } from '@playwright/test';
 import { ApiSetup, Draft, DraftOptions, LoggedInUser, unique } from '../helpers/api';
 import { knownFailureOnAngularJs } from '../helpers/client';
+import { installClock, pauseClock } from '../helpers/clock';
 import {
   commishActions,
   draftIndexRoute,
@@ -485,10 +486,9 @@ test('MGR-13 Randomize Order asks to confirm, shows a countdown, and saves the n
   const names = threeManagers();
   const commissioner = await setup.logInNewCommissioner(context);
   const draft = await settingUpDraft(setup, commissioner, names);
-  await page.clock.install();
+  await installClock(page);
   await openIndex(page, draft);
-  // Until now the clock ran in real time
-  await page.clock.pauseAt(new Date(Date.now() + 1_000));
+  await pauseClock(page);
   const reordered = waitForApiResponse(page, { method: 'PUT', path: reorderPath(draft) });
   const countdown = page.getByTestId('randomize-countdown');
 

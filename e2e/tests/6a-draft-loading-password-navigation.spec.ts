@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 import { ApiSetup, Draft, DraftOptions } from '../helpers/api';
 import { knownFailureOnAngularJs } from '../helpers/client';
+import { installClock, pauseClock } from '../helpers/clock';
 import { boardRoute } from '../helpers/draft-board';
 import {
   DRAFT_POLL_MS,
@@ -346,7 +347,7 @@ test('DRAFT-12 failed polls show the warning toast, and five failures show the p
   await openDraftScreenWithClock(page, draft);
   await expect(lastFivePicksHeading(page)).toBeVisible();
   // Until now the clock ran in real time, and a real poll would count as a failure
-  await page.clock.pauseAt(new Date(Date.now() + 1_000));
+  await pauseClock(page);
 
   await failApiRequest(page, { path: `draft/${draft.id}` });
   const requests = recordApiRequests(page, { path: `draft/${draft.id}` });
@@ -376,7 +377,7 @@ test('DRAFT-13 the client polls the In Progress Draft only, and stops after the 
   const settingUp = await setup.createDraft(commissioner, { status: 'Setting Up' });
   const inProgress = await setup.createDraft(commissioner, { status: 'In Progress' });
   const complete = await setup.createDraft(commissioner, { status: 'Complete', rounds: 1 });
-  await page.clock.install();
+  await installClock(page);
 
   for (const draft of [settingUp, complete]) {
     await openDraftScreen(page, draft);
@@ -553,7 +554,7 @@ test('PW-11 a second viewer sees a new Pick on the Draft Board after the next po
 }) => {
   const { commissioner, draft } = await lockedDraft(setup);
   const viewer = await newViewerPage();
-  await viewer.clock.install();
+  await installClock(viewer);
   await viewer.goto(boardRoute(draft));
   await submitPassword(viewer, PASSWORD);
   await expect(boardLoading(viewer)).toBeHidden();
@@ -566,7 +567,7 @@ test('PW-11 a second viewer sees a new Pick on the Draft Board after the next po
 
 test('PW-12 the client does not poll while the panel shows', async ({ page, setup }) => {
   const { draft } = await lockedDraft(setup);
-  await page.clock.install();
+  await installClock(page);
   await page.goto(draftIndexRoute(draft));
   await expectLockedScreen(page);
 

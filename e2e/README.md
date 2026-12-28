@@ -145,6 +145,12 @@ A user that a helper returns has `name`, `email`, `password`, and `api`. Use `us
 
 A Complete Draft gets a Pick for each Manager in each round, because a Draft becomes Complete only with its last Pick.
 
+### Clock: `helpers/clock.ts`
+
+Install the Playwright clock with `installClock(page)`, never with `page.clock.install()`, and call it before `page.goto`. Playwright 1.65.1 can run two zero-delay timers in the wrong order, which left a loading overlay on screen. The helper raises each `setTimeout` delay below 1 ms to 1 ms, so a paused clock must move to run such a timer. Remove the correction when Playwright keeps the order that the timers were set.
+
+`pauseClock(page)` stops the clock, which until then runs in real time. Move it with `page.clock.runFor`.
+
 ### Mailpit: `helpers/mailpit.ts`
 
 ```ts

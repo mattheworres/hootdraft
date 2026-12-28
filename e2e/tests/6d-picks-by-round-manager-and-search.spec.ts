@@ -1,11 +1,11 @@
 import { Locator, Page } from '@playwright/test';
 import { ApiSetup, Draft, LoggedInUser, SelectedPick, unique } from '../helpers/api';
 import { knownFailureOnAngularJs } from '../helpers/client';
+import { pauseClock } from '../helpers/clock';
 import {
   DRAFT_POLL_MS,
   DraftRoute,
   expectDraftStatusRedirect,
-  openRoute,
   openWithClock,
   pickRows,
   SETTING_UP_TOAST,
@@ -364,9 +364,8 @@ test('SEARCH-03 keywords list the Selected Picks that match, after half a second
     { firstName: 'Davante', lastName: unique('Adams') },
     { firstName: 'Justin', lastName: unique('Jefferson') },
   ]);
-  await page.clock.install();
-  await openRoute(page, searchRoute(draft), keywords(page));
-  await page.clock.pauseAt(new Date(Date.now() + 1_000));
+  await openWithClock(page, searchRoute(draft), keywords(page));
+  await pauseClock(page);
 
   await keywords(page).fill('Dava');
   await page.clock.runFor(SEARCH_DEBOUNCE_MS - 1);
