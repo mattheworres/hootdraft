@@ -14,7 +14,14 @@ const FULL_SUITE = '`npx playwright test --project=chromium --project=helpers` i
 const specRun = (...files: string[]) => `\`npx playwright test ${files.join(' ')} --project=chromium\` in e2e/`;
 
 const FULL_ARGS = ['--project=chromium', '--project=helpers'];
-const NEW_CLIENT_ARGS = ['--project=chromium'];
+
+type ResultsFile = { folder: string; args: string[] };
+
+const FULL_RUN: ResultsFile = { folder: 'test-results', args: FULL_ARGS };
+const NEW_CLIENT_RUN: ResultsFile = { folder: 'test-results-angular', args: ['--project=chromium'] };
+const filteredResults = (args: string[]): ResultsFile => ({ folder: 'test-results-filtered', args });
+
+const COMMITTED = 'committed';
 
 const HOUR = 3_600_000;
 const start = Date.now() - HOUR;
@@ -27,20 +34,26 @@ class Repository {
   private readonly env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 
   constructor(...committed: string[]) {
+    repositories.push(this);
     this.git('init', '-q');
     this.git('config', 'user.name', 'Test');
     this.git('config', 'user.email', 'test@example.com');
-    committed.forEach((file) => this.write(file, 'committed', minute(0)));
+    committed.forEach((file) => this.write(file, COMMITTED, minute(0)));
     this.git('add', '-A');
     this.git('commit', '-q', '--allow-empty', '-m', 'start');
   }
 
-  git(...args: string[]): void {
+  /** A repository with `file` committed and then deleted. */
+  static withDeleted(file: string): Repository {
+    return new Repository(file).remove(file);
+  }
+
+  private git(...args: string[]): void {
     const result = spawnSync('git', args, { cwd: this.root, env: this.env, encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
   }
 
-  write(file: string, content: string, at: Date): void {
+  private write(file: string, content: string, at: Date): void {
     const path = join(this.root, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
@@ -61,6 +74,18 @@ class Repository {
     return this;
   }
 
+  revert(file: string, at: Date): this {
+    this.write(file, COMMITTED, at);
+
+    return this;
+  }
+
+  rename(from: string, to: string): this {
+    this.git('mv', from, to);
+
+    return this;
+  }
+
   build(at = minute(20)): this {
     this.write('client/dist/browser/index.html', 'built', at);
 
@@ -68,26 +93,27 @@ class Repository {
   }
 
   results(
-    folder: string,
-    args: string[],
-    { at = minute(30), unexpected = 0, flaky = 0, skipped = 0, errors = [] as object[] } = {},
+    { folder, args }: ResultsFile,
+    { at = minute(30), unexpected = 0, flaky = 0, skipped = 0, errors = [] as object[], cutOff = false } = {},
   ) {
     const report = {
       config: { argv: ['node', 'playwright', 'test', ...args] },
       errors,
       stats: { startTime: at.toISOString(), unexpected, flaky, skipped },
     };
-    this.write(`e2e/${folder}/results.json`, JSON.stringify(report), at);
+    const json = JSON.stringify(report);
+    // A run that was stopped while it wrote the file leaves only its start
+    this.write(`e2e/${folder}/results.json`, cutOff ? json.slice(0, 10) : json, at);
 
     return this;
   }
 
   fullRun(options = {}): this {
-    return this.results('test-results', FULL_ARGS, options);
+    return this.results(FULL_RUN, options);
   }
 
   newClientRun(options = {}): this {
-    return this.results('test-results-angular', NEW_CLIENT_ARGS, options);
+    return this.results(NEW_CLIENT_RUN, options);
   }
 
   check() {
@@ -106,30 +132,34 @@ class Repository {
 
 let repositories: Repository[] = [];
 
-function repository(...committed: string[]): Repository {
-  const created = new Repository(...committed);
-  repositories.push(created);
-
-  return created;
-}
-
-/** A repository with `file` committed and then deleted. */
-function withDeleted(file: string): Repository {
-  return repository(file).remove(file);
-}
-
 test.afterEach(() => {
   repositories.forEach(({ root }) => rmSync(root, { recursive: true, force: true }));
   repositories = [];
 });
 
-test.describe('the runs that a change needs', () => {
+test.describe('changes that need no run', () => {
   test('no change needs no run', () => {
-    expect(repository('src/Draft.php').asks()).toEqual([]);
+    expect(new Repository('src/Draft.php').asks()).toEqual([]);
   });
 
+  test('notes, documents, PHPUnit tests, and agent and CI settings need no run', () => {
+    const repo = new Repository()
+      .change('CLAUDE.md')
+      .change('client/README.md')
+      .change('docs/adr/notes.txt')
+      .change('.scratch/feature/issues/01.md')
+      .change('tests/Functional/DraftTest.php')
+      .change('.claude/settings.json')
+      .change('.kiro/steering/KIRO.md')
+      .change('.github/workflows/ci.yml');
+
+    expect(repo.asks()).toEqual([]);
+  });
+});
+
+test.describe('a change of one kind of file', () => {
   test('a change in client/ needs a build and the new client only', () => {
-    const repo = repository().change('client/src/app.ts');
+    const repo = new Repository().change('client/src/app.ts');
 
     expect(repo.asks()).toEqual([BUILD, NEW_CLIENT]);
     expect(repo.build().newClientRun().asks()).toEqual([]);
@@ -137,7 +167,7 @@ test.describe('the runs that a change needs', () => {
 
   for (const file of ['e2e/screenshots/screens.ts', 'docs/flow-inventory.md']) {
     test(`a change of ${file} needs the new client only`, () => {
-      const repo = repository().change(file);
+      const repo = new Repository().change(file);
 
       expect(repo.asks()).toEqual([NEW_CLIENT]);
       expect(repo.newClientRun().asks()).toEqual([]);
@@ -145,11 +175,13 @@ test.describe('the runs that a change needs', () => {
   }
 
   test('a changed spec file needs the new client and that spec file', () => {
-    const repo = repository().change('e2e/tests/5a-login.spec.ts');
+    const repo = new Repository().change('e2e/tests/5a-login.spec.ts');
 
     expect(repo.asks()).toEqual([NEW_CLIENT, specRun('5a-login.spec.ts')]);
   });
+});
 
+test.describe('a change of shared code', () => {
   for (const file of [
     'e2e/helpers/api.ts',
     'e2e/tests/helpers.spec.ts',
@@ -166,7 +198,7 @@ test.describe('the runs that a change needs', () => {
     'bin/check-terms',
   ]) {
     test(`a change of ${file} needs the new client and the full suite`, () => {
-      const repo = repository().change(file);
+      const repo = new Repository().change(file);
 
       expect(repo.asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
       expect(repo.newClientRun().fullRun().asks()).toEqual([]);
@@ -174,32 +206,23 @@ test.describe('the runs that a change needs', () => {
   }
 
   test('a file in the root that the check does not know needs the full suite', () => {
-    expect(repository().change('something-new.toml').asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
+    expect(new Repository().change('something-new.toml').asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
   });
+});
 
-  test('notes, documents, PHPUnit tests, and agent and CI settings need no run', () => {
-    const repo = repository()
-      .change('CLAUDE.md')
-      .change('client/README.md')
-      .change('docs/adr/notes.txt')
-      .change('.scratch/feature/issues/01.md')
-      .change('tests/Functional/DraftTest.php')
-      .change('.claude/settings.json')
-      .change('.kiro/steering/KIRO.md')
-      .change('.github/workflows/ci.yml');
-
-    expect(repo.asks()).toEqual([]);
-  });
-
+test.describe('a mix of changes', () => {
   test('a mix of changes asks for every run that applies, and the full suite covers a spec file', () => {
-    const repo = repository().change('client/src/app.ts').change('e2e/tests/5a-login.spec.ts').change('src/Draft.php');
+    const repo = new Repository()
+      .change('client/src/app.ts')
+      .change('e2e/tests/5a-login.spec.ts')
+      .change('src/Draft.php');
 
     expect(repo.asks()).toEqual([BUILD, NEW_CLIENT, FULL_SUITE]);
     expect(repo.build().newClientRun().fullRun().asks()).toEqual([]);
   });
 
   test('a spec file that changed after the full suite needs only its own run', () => {
-    const repo = repository()
+    const repo = new Repository()
       .change('src/Draft.php')
       .fullRun()
       .change('e2e/tests/5a-login.spec.ts', minute(40))
@@ -207,9 +230,11 @@ test.describe('the runs that a change needs', () => {
 
     expect(repo.asks()).toEqual([specRun('5a-login.spec.ts')]);
   });
+});
 
+test.describe('the message', () => {
   test('the message names each run, its command, and the newest file that needs it', () => {
-    const repo = repository().change('src/Draft.php').change('client/src/app.ts', minute(12));
+    const repo = new Repository().change('src/Draft.php').change('client/src/app.ts', minute(12));
 
     expect(repo.check().stderr).toBe(
       'E2E suite not verified:\n' +
@@ -222,12 +247,12 @@ test.describe('the runs that a change needs', () => {
 
 test.describe('deleted and renamed files', () => {
   test('a deleted file needs the runs of a changed one', () => {
-    expect(withDeleted('src/Draft.php').asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
-    expect(withDeleted('e2e/tests/helpers.spec.ts').asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
+    expect(Repository.withDeleted('src/Draft.php').asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
+    expect(Repository.withDeleted('e2e/tests/helpers.spec.ts').asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
   });
 
   test('a run older than a deletion does not count', () => {
-    const repo = repository('src/Draft.php').newClientRun().fullRun().remove('src/Draft.php', minute(40));
+    const repo = new Repository('src/Draft.php').newClientRun().fullRun().remove('src/Draft.php', minute(40));
 
     expect(repo.asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
   });
@@ -235,7 +260,7 @@ test.describe('deleted and renamed files', () => {
   // Each run replaces folders in e2e/, so the time of e2e/ and of the root can't date a deletion
   for (const file of ['e2e/global-setup.ts', 'phinx.php']) {
     test(`the deletion of ${file} needs its runs, and any passing run counts`, () => {
-      const repo = withDeleted(file);
+      const repo = Repository.withDeleted(file);
 
       expect(repo.asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
       expect(
@@ -248,12 +273,14 @@ test.describe('deleted and renamed files', () => {
   }
 
   test('a deleted spec file leaves nothing to run on AngularJS', () => {
-    expect(withDeleted('e2e/tests/5a-login.spec.ts').asks()).toEqual([NEW_CLIENT]);
+    expect(Repository.withDeleted('e2e/tests/5a-login.spec.ts').asks()).toEqual([NEW_CLIENT]);
   });
 
   test('a renamed spec file needs the run of its new name, though it keeps the time of the old one', () => {
-    const repo = repository('e2e/tests/old.spec.ts').newClientRun().fullRun();
-    repo.git('mv', 'e2e/tests/old.spec.ts', 'e2e/tests/new.spec.ts');
+    const repo = new Repository('e2e/tests/old.spec.ts')
+      .newClientRun()
+      .fullRun()
+      .rename('e2e/tests/old.spec.ts', 'e2e/tests/new.spec.ts');
 
     expect(repo.asks()).toEqual([NEW_CLIENT, specRun('new.spec.ts')]);
   });
@@ -261,20 +288,20 @@ test.describe('deleted and renamed files', () => {
 
 test.describe('the build of the new client', () => {
   test('a build older than the last change in client/ is not enough', () => {
-    const repo = repository().change('client/src/app.ts', minute(25)).build(minute(20)).newClientRun();
+    const repo = new Repository().change('client/src/app.ts', minute(25)).build(minute(20)).newClientRun();
 
     expect(repo.asks()).toEqual([BUILD, NEW_CLIENT]);
   });
 
   test('a build of a change that was reverted is not enough', () => {
-    const repo = repository('client/src/app.ts').build().change('docs/flow-inventory.md').newClientRun();
-    repo.write('client/src/app.ts', 'committed', minute(25));
+    const repo = new Repository('client/src/app.ts').build().change('docs/flow-inventory.md').newClientRun();
+    repo.revert('client/src/app.ts', minute(25));
 
     expect(repo.asks()).toEqual([BUILD, NEW_CLIENT]);
   });
 
   test('a run that started before the build does not count, because it tested the older build', () => {
-    const repo = repository()
+    const repo = new Repository()
       .change('client/src/app.ts')
       .newClientRun({ at: minute(15) })
       .build(minute(20));
@@ -292,7 +319,7 @@ test.describe('a run that does not count', () => {
     ['with an error outside the tests', { errors: [{ message: 'a spec file does not load' }] }],
   ] as const) {
     test(`a run ${why}`, () => {
-      const repo = repository().change('src/Draft.php').newClientRun(options).fullRun(options);
+      const repo = new Repository().change('src/Draft.php').newClientRun(options).fullRun(options);
 
       expect(repo.asks()).toEqual([NEW_CLIENT, FULL_SUITE]);
     });
@@ -304,7 +331,7 @@ test.describe('a run that does not count', () => {
     ['--project=firefox'],
   ]) {
     test(`a run on the new client with ${args.join(' ')}`, () => {
-      const repo = repository().change('docs/flow-inventory.md').results('test-results-angular', args);
+      const repo = new Repository().change('docs/flow-inventory.md').results({ ...NEW_CLIENT_RUN, args });
 
       expect(repo.asks()).toEqual([NEW_CLIENT]);
     });
@@ -312,7 +339,10 @@ test.describe('a run that does not count', () => {
 
   for (const args of [['--project=chromium'], [...FULL_ARGS, '-g', 'LOGIN-02'], [...FULL_ARGS, '5a-login']]) {
     test(`a full suite run with ${args.join(' ')}`, () => {
-      const repo = repository().change('src/Draft.php').newClientRun().results('test-results', args);
+      const repo = new Repository()
+        .change('src/Draft.php')
+        .newClientRun()
+        .results({ ...FULL_RUN, args });
 
       expect(repo.asks()).toEqual([FULL_SUITE]);
     });
@@ -320,15 +350,15 @@ test.describe('a run that does not count', () => {
 });
 
 test('a results file that is cut off counts as no run', () => {
-  const repo = repository().change('src/Draft.php').newClientRun();
-  repo.write('e2e/test-results/results.json', '{"config":', minute(30));
+  const repo = new Repository().change('src/Draft.php').newClientRun();
+  repo.fullRun({ cutOff: true });
 
   expect(repo.asks()).toEqual([FULL_SUITE]);
 });
 
 test.describe('the run of the changed spec files', () => {
   const changedSpecs = () =>
-    repository().change('e2e/tests/5a-login.spec.ts').change('e2e/tests/5b-register.spec.ts').newClientRun();
+    new Repository().change('e2e/tests/5a-login.spec.ts').change('e2e/tests/5b-register.spec.ts').newClientRun();
   const bothSpecs = specRun('5a-login.spec.ts', '5b-register.spec.ts');
 
   for (const args of [
@@ -336,7 +366,7 @@ test.describe('the run of the changed spec files', () => {
     ['tests/5a-login.spec.ts', 'e2e/tests/5b-register.spec.ts', '--project=chromium', '--project=firefox'],
   ]) {
     test(`counts with ${args.join(' ')}`, () => {
-      expect(changedSpecs().results('test-results-filtered', args).asks()).toEqual([]);
+      expect(changedSpecs().results(filteredResults(args)).asks()).toEqual([]);
     });
   }
 
@@ -348,12 +378,12 @@ test.describe('the run of the changed spec files', () => {
     ['5a-login.spec.ts:12', '5b-register', '--project=chromium'],
   ]) {
     test(`does not count with ${args.join(' ')}`, () => {
-      expect(changedSpecs().results('test-results-filtered', args).asks()).toEqual([bothSpecs]);
+      expect(changedSpecs().results(filteredResults(args)).asks()).toEqual([bothSpecs]);
     });
   }
 
   test('a run that was stopped does not count', () => {
-    const repo = changedSpecs().results('test-results-filtered', ['5a-login', '5b-register', '--project=chromium'], {
+    const repo = changedSpecs().results(filteredResults(['5a-login', '5b-register', '--project=chromium']), {
       skipped: 1,
     });
 
