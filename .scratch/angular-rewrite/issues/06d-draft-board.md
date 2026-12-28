@@ -11,7 +11,7 @@
 - [ ] A Setting Up Draft gives a warning toast and goes to the previous route (W-06, BOARD-01)
 - [ ] A poll that finds changed Picks skips a missing last Pick and updates each changed Pick (W-40, BOARD-15)
 - [ ] After a reset, a second viewer gets the Setting Up result (W-39, BOARD-18)
-- [ ] BOARD-08 ("Time's up!" when the Pick Timer reaches zero) is timing-sensitive. It failed on Edge in CI (run 49934713384, pull request 151) and on Chromium on the Ryzen box in 05b, and passed 15 of 15 times in Chromium. It sets the timer on the database clock and moves the Playwright clock, so a slow runner can pull them apart. 05b widened the margin from 5 to 15 seconds. Repeat it with `--repeat-each` in each browser, and in CI. If it is flaky, remove the cause, so the test does not depend on the two clocks agreeing. Do not retry it or mark it flaky
+- [ ] BOARD-08 passes with `--repeat-each` in each browser on the new client, and in CI. It was timing-sensitive: 06i removed the cause. Do not retry it or mark it flaky
 - [ ] The HTML layout matches the AngularJS templates, except for Angular-specific details
 - [ ] Unit tests for store logic and the timer calculation, written test-first
 - [ ] The inventory rows of this route group pass on the new client in four browsers and are marked as migrated. BOARD-13 to BOARD-18 are multi-viewer rows
