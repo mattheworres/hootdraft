@@ -232,10 +232,10 @@ for (const { row, viewer, newDraft } of [
     const { draft, managers } = await newDraft(context, setup);
     await openAddPick(page, draft);
     await chooseProPlayer(page, PRO_PLAYER.firstName, PRO_PLAYER_NAME);
-    // W-46 on AngularJS is a race: the box takes the focus after the next Pick loads, then the modal takes it at the
-    // end of its 0.3 s open transition. On a loaded runner the next Pick can lose that race and the box keeps the
-    // focus. A slower transition keeps the order that a fast API gives. The selector matches nothing in the new client.
-    await page.addStyleTag({ content: '.modal.fade .modal-dialog { transition-duration: 1.5s !important; }' });
+    // W-46: this slow transition makes the working modal take the focus after the search box. It works for a save under
+    // 1 s and a next Pick under 1.3 s. The style is on the modal window, because AngularJS does not wait for the
+    // transitions of its children. Only the AngularJS modal has `[uib-modal-window]`.
+    await page.addStyleTag({ content: '[uib-modal-window].fade { transition-duration: 1s !important; }' });
 
     await enterButton(page).click();
 
