@@ -22,7 +22,7 @@
         "deployer/deployer": "^8.0",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4",
-        "squizlabs/php_codesniffer": "^3.2"
+        "squizlabs/php_codesniffer": "^4.0"
     },
     "autoload": {
         "psr-4": {
