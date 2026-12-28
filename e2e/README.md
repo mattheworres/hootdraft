@@ -42,7 +42,15 @@ After you change a template in `app/`, build the client again at the repo root (
 
 ## Run the suite
 
-Run the whole suite in Chromium before you mark the work done: `--project=chromium --project=helpers`, with no file or `-g` filter. CI runs Firefox, WebKit, and Edge on a pull request. Run another browser locally only to fix a failure that CI shows.
+Before you mark the work done, run what `node bin/check-e2e-fresh` asks for. It picks the runs from the changed files:
+
+| Changed files | New client | AngularJS |
+| --- | --- | --- |
+| Only `client/`, `e2e/screenshots/`, or `docs/flow-inventory.md` | All migrated rows | None |
+| A spec file in `e2e/tests/`, except the specs of the `helpers` project | All migrated rows | That spec file |
+| Anything else, except notes, documents, the root `tests/` (PHPUnit), and agent and CI settings | All migrated rows | The whole suite |
+
+The whole suite is `--project=chromium --project=helpers`, with no file or `-g` filter. A change in `client/` also needs a new build of the new client. CI runs everything on both clients, and Firefox, WebKit, and Edge on a pull request. Run another browser locally only to fix a failure that CI shows.
 
 ```sh
 npm test                               # all four browsers and the checks of the helpers (CI runs this)
@@ -54,6 +62,7 @@ npx playwright test -g LOGIN-02        # one inventory row
 npx playwright show-report             # the report of the last run
 # A whole-suite run writes test-results/results.json: results per test and browser. bin/check-e2e-fresh reads it.
 # Any other local run (a file, -g, another --project, --repeat-each) writes test-results-filtered/ and leaves it alone.
+# The check reads that folder for a run of spec files.
 npm run typecheck
 npm run format
 ```
@@ -88,7 +97,7 @@ On the new client, the suite runs only the rows with a value in the "Migrated" c
 E2E_CLIENT=angular E2E_ALL_ROWS=1 npx playwright test --project=chromium -g LOGIN-02
 ```
 
-The run on the new client keeps its results in `test-results-angular/` and its report in `playwright-report-angular/`, so it does not replace the results of the run on AngularJS.
+The run on the new client keeps its results in `test-results-angular/` and its report in `playwright-report-angular/`, so it does not replace the results of the run on AngularJS. A filtered run on the new client writes `test-results-filtered-angular/`. A run of all migrated rows includes `--project=chromium`, or no `--project`, and no other argument.
 
 After you change the new client, build it again in `client/` (`npm run build`). The stack serves the new build at once.
 

@@ -23,8 +23,8 @@ Code that repeats twice in one spec file becomes a helper in that file. Code tha
 - **Authoring:** before you write a locator, a setup sequence, or an assertion sequence in a spec, read `e2e/README.md` and grep `e2e/helpers/` for it. If a helper exists, use it. If it nearly fits, extend the helper.
 - **Review:** count the copies of a locator, a setup sequence, or an assertion across the spec files of the diff and the existing specs. Flag a third copy that is not a shared helper, and a shared helper that some copies do not use.
 
-### E2E results come from a whole-suite Chromium run
+### E2E results come from the runs that the change needs
 
-**Why:** a run of one spec looks green and skips the rest.
+**Why:** a run of too few tests looks green and skips the rest.
 
-**How to apply:** `bin/check-e2e-fresh` checks that `e2e/test-results/results.json` is an unfiltered Chromium and helpers run, newer than the changed files, with no unexpected failures. In review, check that the new tests ran in it and that every failure is a known failure.
+**How to apply:** `bin/check-e2e-fresh` picks the runs from the changed files: the migrated rows on the new client, and on AngularJS nothing, the changed spec files, or the whole suite. It checks that each run is newer than the files that need it, with no unexpected or flaky test and no error outside the tests. In review, check that the new tests ran and that every failure on AngularJS is a known failure.

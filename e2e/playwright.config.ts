@@ -5,24 +5,32 @@ import { migratedRowsGrep } from './helpers/migrated-rows';
 const HELPER_TESTS = /helpers\.spec\.ts/;
 const onNewClient = clientUnderTest === 'angular';
 
-// The same test as bin/check-e2e-fresh: only these two projects, and no other argument. Workers load this file
-// again with other arguments, so the main process decides once and passes the answer on in the environment.
+// The same test as bin/check-e2e-fresh: only projects in the arguments, and the projects of a whole suite. Workers
+// load this file again with other arguments, so the main process decides once and passes the answer on in the
+// environment.
 function isWholeSuiteRun(): boolean {
   const args = process.argv.slice(2).filter((arg) => arg !== 'test');
   const projects = args.filter((arg) => arg.startsWith('--project=')).sort();
 
-  return projects.join() === '--project=chromium,--project=helpers' && projects.length === args.length;
+  if (projects.length !== args.length) {
+    return false;
+  }
+
+  if (onNewClient) {
+    return projects.length === 0 || projects.includes('--project=chromium');
+  }
+
+  return projects.join() === '--project=chromium,--project=helpers';
 }
 process.env.E2E_WHOLE_SUITE ??= isWholeSuiteRun() ? '1' : '0';
 
-// bin/check-e2e-fresh reads test-results/, so locally only a whole-suite run on AngularJS may replace it. CI runs
-// shards and uploads test-results/ from each.
+// bin/check-e2e-fresh reads the results, so locally only a whole-suite run may replace the results of its client.
+// CI runs shards and uploads these folders from each.
 function resultsDirectory(): string {
-  if (onNewClient) {
-    return 'test-results-angular';
-  }
+  const name = onNewClient ? 'test-results-angular' : 'test-results';
+  const filteredName = onNewClient ? 'test-results-filtered-angular' : 'test-results-filtered';
 
-  return process.env.CI || process.env.E2E_WHOLE_SUITE === '1' ? 'test-results' : 'test-results-filtered';
+  return process.env.CI || process.env.E2E_WHOLE_SUITE === '1' ? name : filteredName;
 }
 const resultsDir = resultsDirectory();
 
