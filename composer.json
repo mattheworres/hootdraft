@@ -6,7 +6,7 @@
         "ext-iconv": "*",
         "doctrine/dbal": "^4.4",
         "egulias/email-validator": "^4.0",
-        "google/recaptcha": "^1.5",
+        "google/recaptcha": "^2.4",
         "phpfastcache/phpfastcache": "^9.2",
         "phpmailer/phpmailer": "^7.4",
         "robmorgan/phinx": "^0.16",
