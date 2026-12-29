@@ -14,6 +14,9 @@ export type DraftStyle = 'Standard' | 'Serpentine';
 /** An abbreviation and its display name, for example `{ GNB: 'Green Bay Packers' }`. */
 export type NameMap = Readonly<Record<string, string>>;
 
+/** The display name of each Draft Style */
+export type StyleNames = Readonly<Record<DraftStyle, string>>;
+
 export interface DraftIdentity {
   id: DraftId;
   name: string;
@@ -67,7 +70,7 @@ export interface DraftFilterOptions {
 /** The names of the Leagues and Draft Styles that the settings of a Draft choose from. */
 export interface DraftChoices {
   leagues: NameMap;
-  styles: NameMap;
+  styles: StyleNames;
 }
 
 /** The names that a Draft's League uses, which `/draft/{id}?get_draft_data=true` adds. */

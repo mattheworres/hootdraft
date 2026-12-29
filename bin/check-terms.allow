@@ -55,3 +55,7 @@ active | client/src/app/features/home/commissioner-filter.ts | [class.active]
 active | client/src/app/features/home/draft-pager.ts | [class.active]
 # Bootstrap 3 animates a striped progress bar with the class active: the working modal of the new client.
 active | client/src/app/shared/modal/working-modal.ts | [class.active]
+# picks.less colors the current Pick by the class active, as the AngularJS template of a Pick sets it.
+active | client/src/app/draft/picks/pick-display.html | [class.active]
+# The sentence of the AngularJS "League Details" panel, which INDEX-09 asserts on both clients.
+active | client/src/app/features/draft-index/draft-details-panel.html | Can't edit active draft

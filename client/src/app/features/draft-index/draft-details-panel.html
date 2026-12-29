@@ -1,0 +1,112 @@
+@let shown = draft();
+<div class="panel panel-primary" data-testid="draft-details-panel">
+  <div class="panel-heading">
+    <h3 class="panel-title">
+      <i class="fa fa-info"></i>&nbsp;&nbsp; League Details: {{ shown.name }}
+    </h3>
+  </div>
+  <div class="panel-body">
+    <div class="form-horizontal display-only-form">
+      @if (shown.editableByViewer && shown.status === 'Setting Up') {
+        <div class="form-group">
+          <div class="col-xs-5 control-label"><strong>Edit</strong>:</div>
+          <div class="col-xs-7">
+            <a [routerLink]="['/commish/draft', shown.id, 'edit']" aria-label="Edit this league">
+              <span class="fa-stack">
+                <i class="fa fa-circle fa-stack-2x"></i>
+                <i class="fa fa-pencil fa-stack-1x"></i>
+              </span>
+            </a>
+          </div>
+        </div>
+      }
+      @if (shown.editableByViewer && shown.status === 'In Progress') {
+        <div class="form-group">
+          <div class="col-xs-5 control-label"><strong>Edit</strong>:</div>
+          <div class="col-xs-7">
+            Can't edit active draft &ndash; <strong>Reset</strong> draft if you need to change
+            something
+          </div>
+        </div>
+      }
+      <div class="form-group">
+        <div class="col-xs-5 control-label"><strong>League Name</strong>:</div>
+        <div class="col-xs-7">
+          <div class="form-control-static">{{ shown.name }}</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="col-xs-5 control-label"><strong>Commissioner</strong>:</div>
+        <div class="col-xs-7">
+          <div class="form-control-static">{{ shown.commissioner.name }}</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="col-xs-5 control-label"><strong>Fantasy Sport</strong>:</div>
+        <div class="col-xs-7">
+          <div class="form-control-static">
+            <hd-draft-label
+              kind="league"
+              [identifier]="shown.league"
+              [display]="leagueData().leagues[shown.league]"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="col-xs-5 control-label"><strong>Draft Status</strong>:</div>
+        <div class="col-xs-7">
+          <div class="form-control-static">
+            <hd-draft-label
+              kind="status"
+              [identifier]="statusIdentifier()"
+              [display]="shown.statusText"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="col-xs-5 control-label"><strong>Draft Style</strong>:</div>
+        <div class="col-xs-7">
+          <div class="form-control-static">{{ leagueData().styles[shown.style] }}</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="col-xs-5 control-label"><strong>Positions</strong>:</div>
+        <div class="col-xs-7">
+          @if (shown.usesDepthCharts) {
+            @for (position of leagueData().depthChartPositions; track position.id) {
+              <span>
+                <span class="position-slots"
+                  ><small>{{ position.slots }}&times;</small></span
+                >{{ position.position }}<br />
+              </span>
+            }
+          } @else {
+            <div class="form-control-static">Off</div>
+          }
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="col-xs-5 control-label"><strong># of Rounds</strong>:</div>
+        <div class="col-xs-7">
+          <div class="form-control-static">{{ shown.rounds }}</div>
+        </div>
+      </div>
+      @if (shown.status === 'Complete') {
+        <div class="form-group">
+          <div class="col-xs-5 control-label"><strong>Started</strong>:</div>
+          <div class="col-xs-7">
+            <div class="form-control-static">{{ started() }}</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="col-xs-5 control-label"><strong>Ended</strong>:</div>
+          <div class="col-xs-7">
+            <div class="form-control-static">{{ ended() }}</div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

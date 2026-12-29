@@ -1,4 +1,5 @@
 import type { Draft, DraftStatus, League, ViewedDraft } from '../../domain/draft';
+import { statusLabelName } from '../../shared/draft-label/draft-label';
 import { DRAFT_STATUSES, LEAGUES } from '../../domain/draft';
 import type { DraftId } from '../../domain/ids';
 import type { Commissioner } from '../../domain/user';
@@ -37,10 +38,6 @@ export const DEFAULT_TABLE_STATE: TableState = {
   sort: null,
   page: 1,
 };
-
-/** The CSS name of a Draft status in styles/drafts.less. It is the status as the API stores it. */
-export const statusLabelName = (status: DraftStatus): string =>
-  ({ 'Setting Up': 'undrafted', 'In Progress': 'in_progress', Complete: 'complete' })[status];
 
 /** What one row of the table shows. A Draft that a Draft Password hides shows no League, create time or status. */
 export interface DraftRowView {

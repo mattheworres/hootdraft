@@ -1,0 +1,46 @@
+<div class="row">
+  <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+  <div class="col-xs-12 col-sm-6 col-md-5">
+    @if (draft().editableByViewer) {
+      <hd-commish-actions-panel [draft]="draft()" />
+    }
+    <hd-draft-details-panel [draft]="draft()" [leagueData]="leagueData()" />
+  </div>
+  <div class="col-xs-12 col-sm-6 col-md-5">
+    <hd-upcoming-picks
+      [picks]="store.nextPicks()"
+      [failed]="store.nextPicksFailed()"
+      [names]="leagueData()"
+    />
+  </div>
+  <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+</div>
+<div class="row">
+  <div class="col-xs-12 col-sm-6 col-sm-offset-3 col-md-6 col-md-offset-3">
+    <div class="panel panel-primary panel-no-border" data-testid="last-picks-panel">
+      <div class="panel-heading">
+        <h3 class="panel-title"><i class="fa fa-backward"></i>&nbsp;&nbsp; Last 5 Picks</h3>
+      </div>
+      <div class="panel-body pick-list-display">
+        @if (store.lastPicksFailed()) {
+          <hd-section-error section="last 5 picks" />
+        } @else {
+          <hd-section-loading
+            [show]="store.lastPicks() === null"
+            text="Loading last five picks..."
+          />
+          @for (pick of store.lastPicks(); track pick.id) {
+            <div class="row"><hd-pick-display [pick]="pick" [names]="leagueData()" /></div>
+          }
+        }
+        @if (store.lastPicks()?.length === 0) {
+          <div class="row text-center">
+            <div class="col-xs-12">
+              <h3>No picks have been made yet...</h3>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

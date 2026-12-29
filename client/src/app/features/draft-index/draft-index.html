@@ -1,0 +1,17 @@
+<div class="container-fluid v-offset-3">
+  <hd-draft-state />
+  @if (view(); as view) {
+    @switch (view.draft.status) {
+      @case ('Setting Up') {
+        <hd-setting-up-view [draft]="view.draft" [leagueData]="view.leagueData" />
+      }
+      @case ('In Progress') {
+        <hd-in-progress-view [draft]="view.draft" [leagueData]="view.leagueData" />
+      }
+      @case ('Complete') {
+        <hd-complete-view [draft]="view.draft" [leagueData]="view.leagueData" />
+      }
+      @default never;
+    }
+  }
+</div>

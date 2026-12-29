@@ -1,0 +1,72 @@
+<div class="panel panel-primary panel-no-border" data-testid="draft-order-panel">
+  <div class="panel-heading">
+    <h3 class="panel-title"><i class="fa fa-sort-amount-asc"></i>&nbsp;&nbsp; Draft Order</h3>
+  </div>
+  <div class="panel-body">
+    @if (!draft().editableByViewer) {
+      <div class="list-group draft_order">
+        @for (manager of managers(); track manager.id) {
+          <div class="list-group-item">
+            <h2 class="order_number">
+              <strong>{{ ordinal(manager.draftOrder) }}</strong>
+            </h2>
+            &ngsp;
+            <h3 class="manager_name">{{ manager.name }}</h3>
+          </div>
+        }
+        @if (managers()?.length === 0) {
+          <div class="list-group-item">
+            <h3>
+              <strong>{{ draft().commissioner.name }}</strong> has not added any managers yet.
+            </h3>
+          </div>
+        }
+      </div>
+    } @else if (managers()?.length) {
+      <ul class="draft_order row">
+        @for (manager of managers(); track manager.id) {
+          <li class="col-xs-12" data-testid="manager-row">
+            <div class="row">
+              <h2 class="col-xs-3 order_number">
+                <strong>{{ ordinal(manager.draftOrder) }}</strong>
+              </h2>
+              &ngsp;
+              <h3 class="col-xs-6 manager_name" data-testid="manager-name">{{ manager.name }}</h3>
+              <h3 class="col-xs-3 action_items">
+                <i
+                  class="fa fa-trash-o pull-right"
+                  aria-hidden="true"
+                  data-testid="delete-manager"
+                ></i>
+                <i
+                  class="fa fa-pencil pull-right"
+                  aria-hidden="true"
+                  data-testid="edit-manager"
+                ></i>
+              </h3>
+            </div>
+          </li>
+        }
+      </ul>
+      <div class="row">
+        <div class="col-xs-6">
+          <button type="button" class="btn btn-block btn-info">
+            <i class="fa fa-random"></i>&nbsp;&nbsp; Randomize Order
+          </button>
+        </div>
+        <div class="col-xs-6">
+          <button type="button" class="btn btn-block btn-success">
+            <i class="fa fa-plus"></i>&nbsp;&nbsp; Add Managers
+          </button>
+        </div>
+      </div>
+    } @else if (managers()) {
+      <div class="list-group-item">
+        <h3>There are no managers in your league right now.</h3>
+        <h4>
+          <strong><a href="#" (click)="$event.preventDefault()">Go ahead and add some.</a></strong>
+        </h4>
+      </div>
+    }
+  </div>
+</div>

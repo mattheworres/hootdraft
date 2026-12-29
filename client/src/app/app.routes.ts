@@ -92,7 +92,9 @@ export const routes: Routes = [
   commissionerAuthScreen('profile', 'Profile', () => import('./features/authentication/profile')),
   ...anonymousLinkScreen('inviteSetup', () => import('./features/authentication/invite-setup')),
 
-  draftScreen('draft/:draft_id', 'Draft'),
+  screen('draft/:draft_id', 'Draft', [], {
+    loadComponent: () => import('./features/draft-index/draft-index'),
+  }),
   draftScreen('draft/:draft_id/board', 'Draft Board', { usesWholeScreen: true }),
   draftScreen('draft/:draft_id/depth_chart', 'Depth Chart', { usesWholeScreen: true }),
   draftScreen('draft/:draft_id/trades', 'Trades'),

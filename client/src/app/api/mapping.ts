@@ -12,6 +12,7 @@ import type {
   LeagueData,
   NewDraftDefaults,
   RoundTime,
+  StyleNames,
   ViewedDraft,
 } from '../domain/draft';
 import type {
@@ -54,6 +55,7 @@ import type {
   ApiDraftStatus,
   ApiDraftStyle,
   ApiManager,
+  ApiNameMap,
   ApiNumeric,
   ApiPick,
   ApiPickRequest,
@@ -97,6 +99,12 @@ const DRAFT_STYLES: Record<ApiDraftStyle, DraftStyle> = {
 };
 
 const API_DRAFT_STYLES = invert(DRAFT_STYLES);
+
+/** The API keys the names of the Draft Styles by its own values */
+const toStyleNames = (names: ApiNameMap) =>
+  Object.fromEntries(
+    Object.entries(names).map(([style, name]) => [DRAFT_STYLES[style as ApiDraftStyle], name]),
+  ) as StyleNames;
 
 const API_DRAFT_STATUSES = invert(DRAFT_STATUSES);
 
@@ -257,7 +265,7 @@ export function toEditableDraft(draft: ApiCommishDraft): EditableDraft {
       })),
     },
     leagues: draft.sports,
-    styles: draft.styles,
+    styles: toStyleNames(draft.styles),
     statuses: draft.statuses,
   };
 }
@@ -318,7 +326,7 @@ export function toDepthChartPosition(position: ApiDepthChartPosition): DepthChar
 export function toLeagueData(data: ApiDraftData): LeagueData {
   return {
     leagues: data.sports,
-    styles: data.styles,
+    styles: toStyleNames(data.styles),
     statuses: data.statuses,
     teams: data.teams,
     historicalTeams: data.historical_teams,
@@ -430,7 +438,7 @@ export function toNewDraftDefaults(defaults: ApiDraftCreateDefaults): NewDraftDe
     league: toLeague(defaults.draft_sport),
     style: DRAFT_STYLES[defaults.draft_style],
     leagues: defaults.sports,
-    styles: defaults.styles,
+    styles: toStyleNames(defaults.styles),
   };
 }
 

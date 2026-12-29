@@ -4,7 +4,7 @@
 
 **Blocked by:** 06a
 
-**Status:** awaiting-human-review
+**Status:** completed
 
 - [x] The Draft navigation bar for each Draft status, with the **Picks** menu and the **Stats** and **Depth Charts** links where they apply
 - [x] The **Commissioner Toolbox** menu for the Commissioner and for an Admin. Its actions are ticket 07b: here they only need to show

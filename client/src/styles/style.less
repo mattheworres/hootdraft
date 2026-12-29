@@ -31,6 +31,20 @@ html, body {
   text-decoration: underline;
 }
 
+// "Hide this message" of the donation message is a button that looks like the link of the AngularJS template
+.alert button.hide-message {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: @link-color;
+  text-decoration: underline;
+
+  &:hover,
+  &:focus {
+    color: @link-hover-color;
+  }
+}
+
 .clickable {
   cursor: pointer;
 }
