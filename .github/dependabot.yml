@@ -9,3 +9,19 @@ updates:
     directory: "/client"
     schedule:
       interval: "weekly"
+    # The Angular framework packages need each other in exactly the same version
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
+        update-types:
+          - "minor"
+          - "patch"
+      # A group without `applies-to` covers version updates only
+      angular-security:
+        applies-to: security-updates
+        patterns:
+          - "@angular/*"
+        update-types:
+          - "minor"
+          - "patch"
