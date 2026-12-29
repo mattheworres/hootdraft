@@ -50,7 +50,7 @@ class FakeGoogle implements RequestMethod
   {
   }
 
-  public function submit(RequestParameters $params)
+  public function submit(RequestParameters $params): string
   {
     return $this->answers[$this->calls++];
   }
