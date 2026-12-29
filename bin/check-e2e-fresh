@@ -1,44 +1,172 @@
 #!/usr/bin/env node
-// Fails when uncommitted E2E or client changes have no whole-suite Chromium run after them.
+// Fails when uncommitted changes have no E2E run after them. The changed files decide which runs a hand-off needs.
 // Used as a Stop hook (see .claude/settings.json); also runnable by hand.
+// Limit: a change that `git status` no longer shows, such as a reverted file, does not age a run. CI runs everything.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+const NEW_CLIENT = 'new client';
+const SPEC_FILES = 'spec files';
+const FULL_SUITE = 'full suite';
+
+// The first row that matches a changed file gives its runs. The last row takes each file that no other row names.
+const RUNS_BY_PATH = [
+  // Changed files                                                       Runs
+  // The inventory selects the migrated rows
+  [/^docs\/flow-inventory\.md$/,                                        [NEW_CLIENT]],
+  [/\.md$/i,                                                            []],
+  [/^(\.scratch|\.claude|\.kiro|\.github|docs|tests)\//,                  []],
+  [/^e2e\/(test-results[^/]*|playwright-report[^/]*|screenshot-results|screenshot-report|node_modules)(\/|$)/, []],
+  [/^client\/(dist|node_modules|\.angular)(\/|$)/,                       []],
+  [/^(client|e2e\/screenshots)\//,                                       [NEW_CLIENT]],
+  // A spec file of the helpers project is shared code: helpers.spec.ts, *-helpers.spec.ts
+  [/^e2e\/tests\/(?!.*helpers\.spec\.ts$).*\.spec\.ts$/,                 [NEW_CLIENT, SPEC_FILES]],
+  [/^/,                                                                  [NEW_CLIENT, FULL_SUITE]],
+];
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-const resultsPath = join(root, 'e2e/test-results/results.json');
-const watched = /^(e2e|app|client|templates|js|css|api|src|config)\//;
-const ignored = /(^e2e\/(test-results|playwright-report|screenshot-results|screenshot-report|node_modules)\/)|\.md$/;
 
-const dirty = execFileSync('git', ['status', '--porcelain', '-z', '--untracked-files=all'], { cwd: root, encoding: 'utf8' })
-  .split('\0')
-  .filter(Boolean)
-  .map((entry) => entry.slice(3))
-  .filter((file) => watched.test(file) && !ignored.test(file) && existsSync(join(root, file)));
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+const statOf = (file) => lstatSync(join(root, file), { throwIfNoEntry: false });
+const runsFor = (file) => RUNS_BY_PATH.find(([pattern]) => pattern.test(file))[1];
 
-if (dirty.length === 0) process.exit(0);
+// A deleted file has no time of its own: the deletion changed the nearest folder that still exists. Each run replaces
+// folders in e2e/, and tools replace files in the root, so those two times say nothing and any passing run counts.
+function deletionTime(file) {
+  let folder = dirname(file);
 
-const fail = (reason) => {
-  console.error(
-    `E2E suite not verified: ${reason}\n` +
-      'Run `npx playwright test --project=chromium --project=helpers` in e2e/ (no -g or file filter) after your last change, then finish.',
-  );
-  process.exit(2);
-};
+  while (!statOf(folder)) folder = dirname(folder);
 
-if (!existsSync(resultsPath)) fail('e2e/test-results/results.json is missing.');
-
-const results = JSON.parse(readFileSync(resultsPath, 'utf8'));
-const argv = results.config.argv.slice(2);
-const projects = argv.filter((arg) => arg.startsWith('--project=')).sort();
-const filters = argv.filter((arg) => !arg.startsWith('--project=') && arg !== 'test');
-
-if (projects.join() !== '--project=chromium,--project=helpers') fail(`the last run used ${argv.join(' ')}.`);
-if (filters.length > 0) fail(`the last run was filtered (${filters.join(' ')}).`);
-if (results.stats.unexpected > 0 || results.stats.flaky > 0) {
-  fail(`the last run had ${results.stats.unexpected} unexpected and ${results.stats.flaky} flaky tests.`);
+  return folder === '.' || folder === 'e2e' ? 0 : statOf(folder).mtimeMs;
 }
 
-const runStart = Date.parse(results.stats.startTime);
-const newest = dirty.map((file) => ({ file, mtime: statSync(join(root, file)).mtimeMs })).sort((a, b) => b.mtime - a.mtime)[0];
-if (newest.mtime > runStart) fail(`${newest.file} changed after the last whole-suite run started.`);
+function changeOf(file) {
+  const runs = runsFor(file);
+  const stat = statOf(file);
+
+  if (!stat) return { file, runs, mtime: deletionTime(file) };
+
+  // A renamed file keeps its time. Its folder shows when a spec file got its name.
+  const arrived = runs.includes(SPEC_FILES) ? statOf(dirname(file)).mtimeMs : 0;
+
+  return { file, runs, mtime: Math.max(stat.mtimeMs, arrived) };
+}
+
+const changedFiles = () =>
+  git('status', '--porcelain', '-z', '--no-renames', '--untracked-files=all')
+    .map((entry) => changeOf(entry.slice(3)))
+    .filter(({ runs }) => runs.length > 0);
+
+// Each file of the client, changed or not: a build of a reverted change still holds it
+const clientFiles = () =>
+  git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', 'client')
+    .filter((file) => statOf(file) && runsFor(file).length > 0)
+    .map(changeOf);
+
+const newest = (changes) => changes.toSorted((a, b) => b.mtime - a.mtime)[0];
+
+function lastRun(folder) {
+  const path = join(root, 'e2e', folder, 'results.json');
+
+  if (!existsSync(path)) return null;
+
+  let results;
+
+  try {
+    results = JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null; // A run that was stopped while it wrote the file
+  }
+
+  const { config, stats, errors = [] } = results;
+  const args = config.argv.slice(2).filter((arg) => arg !== 'test');
+
+  return {
+    projects: args.filter((arg) => arg.startsWith('--project=')).map((arg) => arg.slice('--project='.length)),
+    filters: args.filter((arg) => !arg.startsWith('--project=')),
+    start: Date.parse(stats.startTime),
+    // A run that was stopped reports the tests that did not run as skipped
+    passed: stats.unexpected === 0 && stats.flaky === 0 && stats.skipped === 0 && errors.length === 0,
+  };
+}
+
+/** Whether the run passed and ran the code as it is after each of these changes. */
+const covers = (run, changes) => run !== null && run.passed && changes.every(({ mtime }) => run.start > mtime);
+
+const isWholeNewClientRun = (run) =>
+  run !== null && run.filters.length === 0 && (run.projects.length === 0 || run.projects.includes('chromium'));
+
+const isFullSuiteRun = (run) =>
+  run !== null && run.filters.length === 0 && run.projects.toSorted().join() === 'chromium,helpers';
+
+// A Playwright file argument names a whole spec file: 5a-login, 5a-login.spec.ts, or a path to it
+function namesSpecFile(arg, file) {
+  const bare = (path) => `/${path.replace(/\.spec\.ts$/, '')}`;
+
+  return bare(file).endsWith(bare(arg)) || bare(arg).endsWith(bare(file));
+}
+
+const runsSpecFiles = (run, files) =>
+  run !== null &&
+  run.projects.includes('chromium') &&
+  !run.filters.some((arg) => arg.startsWith('-')) &&
+  (run.filters.length === 0 || files.every((file) => run.filters.some((arg) => namesSpecFile(arg, file))));
+
+const missingRun = (what, changes, command, folder) =>
+  `${what}, for ${newest(changes).file}: \`${command}\` in ${folder}/`;
+
+function missingNewClientRuns(changes) {
+  if (changes.length === 0) return [];
+
+  const sources = clientFiles().concat(changes.filter(({ file }) => file.startsWith('client/')));
+  const built = statOf('client/dist/browser/index.html')?.mtimeMs ?? 0;
+  const isBuildOld = sources.length > 0 && built <= newest(sources).mtime;
+  const run = lastRun('test-results-angular');
+  const missing = isBuildOld ? [missingRun('Build of the new client', sources, 'npm run build', 'client')] : [];
+
+  // A run that started before the build tested the older build
+  if (isBuildOld || !(isWholeNewClientRun(run) && covers(run, changes) && run.start > built)) {
+    const command = 'E2E_CLIENT=angular npx playwright test --project=chromium';
+    missing.push(missingRun('New client', changes, command, 'e2e'));
+  }
+
+  return missing;
+}
+
+function missingAngularJsRuns(fullChanges, specChanges) {
+  const fullRun = lastRun('test-results');
+
+  // The full suite runs each spec file, so it is not asked twice
+  if (fullChanges.length > 0 && !(isFullSuiteRun(fullRun) && covers(fullRun, fullChanges))) {
+    const command = 'npx playwright test --project=chromium --project=helpers';
+
+    return [missingRun('AngularJS, full suite', fullChanges, command, 'e2e')];
+  }
+
+  // A deleted spec file leaves nothing to run
+  const specs = specChanges.filter(({ file }) => statOf(file));
+
+  if (specs.length === 0) return [];
+
+  const files = specs.map(({ file }) => file).toSorted();
+  const runs = [lastRun('test-results-filtered'), isFullSuiteRun(fullRun) ? fullRun : null];
+
+  if (runs.some((run) => runsSpecFiles(run, files) && covers(run, specs))) return [];
+
+  const paths = files.map((file) => file.slice('e2e/tests/'.length)).join(' ');
+
+  return [missingRun('AngularJS, spec files', specs, `npx playwright test ${paths} --project=chromium`, 'e2e')];
+}
+
+const changes = changedFiles();
+const needing = (kind) => changes.filter(({ runs }) => runs.includes(kind));
+const missing = [
+  ...missingNewClientRuns(needing(NEW_CLIENT)),
+  ...missingAngularJsRuns(needing(FULL_SUITE), needing(SPEC_FILES)),
+];
+
+if (missing.length > 0) {
+  console.error(`E2E suite not verified:\n${missing.map((run) => `- ${run}`).join('\n')}`);
+  process.exit(2);
+}
