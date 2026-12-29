@@ -1,7 +1,15 @@
-import type { ApiDraft, ApiLockedDraft, ApiManager, ApiPick, ApiTrade } from './api-types';
+import type {
+  ApiDraft,
+  ApiDraftData,
+  ApiLockedDraft,
+  ApiManager,
+  ApiPick,
+  ApiTrade,
+} from './api-types';
 import {
   toDraftFilterOptions,
   toDraftRequest,
+  toLeagueData,
   toPick,
   toPickUpdates,
   toRoundTime,
@@ -335,5 +343,18 @@ describe('toRoundTime', () => {
 describe('toPickUpdates', () => {
   it('reports nothing changed when the API sends the counter only', () => {
     expect(toPickUpdates({ success: true, errors: [], draft_counter: 2 })).toBeNull();
+  });
+});
+
+describe('toLeagueData', () => {
+  it('keys the names of the Draft Styles by the Draft Styles of the client', () => {
+    const data = {
+      styles: { standard: 'Standard Draft', serpentine: 'Serpentine Draft' },
+    } as unknown as ApiDraftData;
+
+    expect(toLeagueData(data).styles).toEqual({
+      Standard: 'Standard Draft',
+      Serpentine: 'Serpentine Draft',
+    });
   });
 });

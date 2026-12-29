@@ -107,7 +107,7 @@ Import `test` and `expect` from `helpers/test.ts`, not from `@playwright/test`. 
 
 ### API setup: `setup` fixture (`helpers/api.ts`)
 
-Each test creates its state through the API. Only the flow under test goes through the UI.
+Each test creates its state through the API. Only the flow under test goes through the UI. The setup uses the API at the address of the client under test, because the API keeps its Draft cache by host and port.
 
 ```ts
 import { expect, test } from '../helpers/test';
@@ -256,6 +256,8 @@ To answer a request with a body of your own, when the API cannot give it on dema
 await fulfillApiRequest(page, { method: 'GET', path: `draft/${draft.id}/stats` }, body);
 ```
 
+To change some fields of the real answer, for example to a fixed time, use `amendApiResponse`. The request reaches the API.
+
 To keep a loading indicator on screen, hold the answer to a request until the step is done. The request still reaches the API:
 
 ```ts
@@ -365,7 +367,7 @@ Add an entry to `SCREENS` in `screenshots/screens.ts`:
 | `mask` | Optional locators of areas that differ between two captures of one client, such as a running Pick Timer. The report paints them gray |
 | `timeoutMs` | Optional. Replaces the 30 second test timeout, for a `step` that takes real time, such as five failed polls |
 
-For a Draft screen with no other state, `draftScreen(name, route, status)` in the same file does the same in one line.
+For a Draft screen with no other state, `draftScreen(name, route, status)` in the same file does the same in one line. For the Draft index, `draftIndexScreen(name, status, options)` also waits for the data of the Draft status, and takes the viewer, the Managers and the Selected Picks.
 
 After you add a screen, run it with the AngularJS client on both sides. If it does not show 0%, add a `mask`.
 

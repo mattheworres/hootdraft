@@ -100,6 +100,28 @@ export async function fulfillApiRequest(
   );
 }
 
+/**
+ * Sends each matching request to the API, and changes these fields of the JSON object that it answers. Use it for
+ * a value that the API cannot give on demand, such as a fixed time.
+ */
+export async function amendApiResponse(
+  page: Page,
+  match: ApiRequestMatch,
+  fields: Record<string, unknown>,
+): Promise<void> {
+  await page.route(
+    (url) => apiPathOf(url) !== null,
+    async (route) => {
+      if (!requestMatches(route.request(), match)) {
+        return route.fallback();
+      }
+
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), ...fields } });
+    },
+  );
+}
+
 async function holdApiRoutes(
   page: Page,
   match: ApiRequestMatch,

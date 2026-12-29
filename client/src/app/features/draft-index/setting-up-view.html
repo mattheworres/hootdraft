@@ -1,0 +1,13 @@
+<div class="row">
+  <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+  <div class="col-xs-12 col-sm-6 col-md-5">
+    @if (draft().editableByViewer) {
+      <hd-commish-actions-panel [draft]="draft()" />
+    }
+    <hd-draft-details-panel [draft]="draft()" [leagueData]="leagueData()" />
+  </div>
+  <div class="col-xs-12 col-sm-6 col-md-5">
+    <hd-draft-order-panel [draft]="draft()" [managers]="store.managers()" />
+  </div>
+  <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+</div>

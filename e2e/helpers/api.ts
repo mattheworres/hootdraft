@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import { APIRequestContext, APIResponse, BrowserContext, request } from '@playwright/test';
 import { readEmailVerificationKey } from './mailpit';
-import { ADMIN_ROLES, API_URL, FIRST_ADMIN } from './stack';
+import { clientBaseURL } from './client';
+import { ADMIN_ROLES, FIRST_ADMIN } from './stack';
 
 export interface Credentials {
   name: string;
@@ -552,7 +553,9 @@ export class ApiSetup {
 
   private async newSession(): Promise<APIRequestContext> {
     const session = await request.newContext({
-      baseURL: API_URL,
+      // The API of the client under test, not API_URL: the API keys its cache by host and port, so a write through
+      // another port does not clear the cached Draft that the client reads
+      baseURL: new URL('api/', clientBaseURL).href,
       // The API refuses a request that changes state without this header (CsrfHeaderListener)
       extraHTTPHeaders: { 'X-Requested-With': 'XMLHttpRequest' },
     });

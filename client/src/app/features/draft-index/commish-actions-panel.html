@@ -1,0 +1,59 @@
+@let base = `/commish/draft/${draft().id}`;
+<div class="panel panel-primary" data-testid="commish-actions-panel">
+  <div class="panel-heading">
+    <h3 class="panel-title"><i class="fa fa-dashboard"></i>&nbsp;&nbsp; Commish Actions</h3>
+  </div>
+  <div class="panel-body">
+    <div class="form-group">
+      @if (draft().status === 'In Progress') {
+        <div class="col-xs-12 col-sm-6 control-label">
+          <a class="btn btn-success btn-lg btn-block" [routerLink]="`${base}/picks/add`">
+            <i class="fa fa-plus"></i>&nbsp; Enter Pick
+          </a>
+        </div>
+        <div class="col-xs-12 col-sm-6 control-label">
+          <a class="btn btn-primary btn-lg btn-block" [routerLink]="`${base}/picks/edit`">
+            <i class="fa fa-pencil"></i>&nbsp; Change Pick
+          </a>
+        </div>
+        <div class="col-xs-12 col-sm-6 control-label">
+          <a class="btn btn-success btn-lg btn-block" [routerLink]="`${base}/trades/add`">
+            <i class="fa fa-exchange"></i>&nbsp; Enter Trade
+          </a>
+        </div>
+        <div class="col-xs-12 col-sm-6 control-label">
+          <button type="button" class="btn btn-warning btn-lg btn-block" (click)="ask(reset)">
+            <i class="fa fa-warning"></i>&nbsp; Reset
+          </button>
+        </div>
+      } @else {
+        <div class="col-xs-12 col-sm-6 control-label">
+          <button type="button" class="btn btn-success btn-lg btn-block" (click)="ask(start)">
+            <i class="fa fa-play"></i>&nbsp; Start!
+          </button>
+        </div>
+      }
+      <div class="col-xs-12 col-sm-6">
+        <a class="btn btn-primary btn-lg btn-block" [routerLink]="`${base}/timers`">
+          <i class="fa fa-clock-o"></i>&nbsp; Timers
+        </a>
+      </div>
+      @if (draft().status === 'Setting Up') {
+        <div class="col-xs-12 col-sm-6 control-label">
+          <a
+            class="btn btn-primary btn-lg btn-block"
+            data-testid="edit-draft-link"
+            [routerLink]="`${base}/edit`"
+          >
+            <i class="fa fa-pencil"></i>&nbsp; Edit
+          </a>
+        </div>
+      }
+      <div class="col-xs-12 col-sm-6">
+        <button type="button" class="btn btn-danger btn-lg btn-block" (click)="ask(remove)">
+          <i class="fa fa-trash"></i>&nbsp; Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

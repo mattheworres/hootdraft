@@ -12,7 +12,7 @@ import {
   pickRows,
   visiblePanel,
 } from '../helpers/draft-screen';
-import { failApiRequest } from '../helpers/intercept';
+import { amendApiResponse, failApiRequest } from '../helpers/intercept';
 import { expectMenuLinksOpenRoutes } from '../helpers/navigation';
 import { expect, test } from '../helpers/test';
 import { fullName, VISIBLE_TEXT } from '../helpers/text';
@@ -39,14 +39,10 @@ const commishActionEntries = (page: Page) =>
 const pickNumber = (number: number) => new RegExp(`Pick #\\s*${number}\\b`);
 
 /** Each [label, value] pair of the "League Details" panel, as the viewer reads it. */
-async function expectLeagueDetails(
-  page: Page,
-  details: [string, string | RegExp][],
-  panel: Locator = leagueDetails(page),
-) {
+async function expectLeagueDetails(page: Page, details: [string, string | RegExp][]) {
   for (const [label, value] of details) {
     const text = typeof value === 'string' ? `${label}: ${value}` : new RegExp(`${label}:\\s*${value.source}`);
-    await expect(panel).toContainText(text, VISIBLE_TEXT);
+    await expect(leagueDetails(page)).toContainText(text, VISIBLE_TEXT);
   }
 }
 
@@ -101,17 +97,14 @@ async function expectRoundPicks(page: Page, picks: SelectedPick[], round: number
 /** The view of INDEX-06: the donation message, the end times, and the Round Picks with their pager. */
 async function expectCompleteView(page: Page, picks: SelectedPick[]) {
   await expect(donationMessage(page)).toBeVisible();
-  // The In Progress view is still visible for a moment after the status changes, so the panel is scoped to its view
-  await expectLeagueDetails(
-    page,
-    [
-      ['Draft Status', 'Completed'],
-      ['Started', DATE_TIME],
-      ['Ended', DATE_TIME],
-    ],
-    visiblePanel(page.locator('phpd-draft-completed'), 'draft-details-panel'),
-  );
+  // AngularJS shows the In Progress view for a moment after the status changes, so the count comes first: it waits
+  // until the League Details of the Complete view are the only ones
   await expect(leagueDetails(page)).toHaveCount(1);
+  await expectLeagueDetails(page, [
+    ['Draft Status', 'Completed'],
+    ['Started', DATE_TIME],
+    ['Ended', DATE_TIME],
+  ]);
   await expectRoundPicks(page, picks, 1);
 
   await roundPicks(page).getByRole('link', { name: /Next/ }).click();
@@ -198,6 +191,30 @@ test('INDEX-06 a Complete Draft shows the donation message, the end times, and t
   await openDraftScreen(page, draft);
 
   await expectCompleteView(page, picks);
+});
+
+test.describe('for a viewer west of UTC', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  test('INDEX-06 Started and Ended show the time zone of the viewer', async ({ page, setup }) => {
+    knownFailureOnAngularJs('W-51');
+    const commissioner = await setup.registerCommissioner();
+    const draft = await setup.createDraft(commissioner, { status: 'Complete', rounds: 1 });
+    // Both times are on the next day in UTC
+    await amendApiResponse(
+      page,
+      { method: 'GET', path: `draft/${draft.id}` },
+      { draft_start_time: '2026-12-02 03:05:00 UTC', draft_end_time: '2026-12-02 07:45:00 UTC' },
+    );
+
+    await openDraftScreen(page, draft);
+
+    await expect(leagueDetails(page)).toHaveCount(1);
+    await expectLeagueDetails(page, [
+      ['Started', 'Tuesday, December 1st 2026, 7:05 pm'],
+      ['Ended', 'Tuesday, December 1st 2026, 11:45 pm'],
+    ]);
+  });
 });
 
 test('INDEX-07 a hidden donation message stays hidden for 14 days', async ({ page, setup }) => {

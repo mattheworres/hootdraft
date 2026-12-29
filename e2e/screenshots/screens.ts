@@ -7,8 +7,10 @@ import {
   draftName,
   draftPasswordHeading,
   LOAD_WARNING,
+  pickRows,
   toolboxButton,
   toolboxMenu,
+  visiblePanel,
 } from '../helpers/draft-screen';
 import { emailField } from '../helpers/form';
 import { failApiRequest, fulfillApiRequest } from '../helpers/intercept';
@@ -49,14 +51,56 @@ const draftScreen = (name: string, route: DraftRoute, status: DraftStatus): Scre
   },
 });
 
-/** The Draft index as the Commissioner of the Draft sees it. */
-const commissionerDraftScreen = (name: string, status: DraftStatus, step?: ScreenState['step']): Screen => ({
+const SCREEN_MANAGERS = ['Ann', 'Bob', 'Cat'];
+
+interface DraftIndexOptions {
+  /** The viewer is the Commissioner of the Draft. Default: anonymous. */
+  asCommissioner?: boolean;
+  managers?: string[];
+  selectedPicks?: number;
+  step?: ScreenState['step'];
+}
+
+/** What shows last on the Draft index of each Draft status: its data loads after the Draft. */
+function draftIndexData(page: Page, status: DraftStatus, options: DraftIndexOptions): Locator {
+  const { asCommissioner, managers, selectedPicks } = options;
+
+  if (status === 'Setting Up') {
+    const panel = visiblePanel(page, 'draft-order-panel');
+
+    // AngularJS keeps the empty text of the other viewer in the panel, hidden
+    const emptyText = asCommissioner ? /There are no managers/ : /has not added/;
+
+    return panel.getByText(managers ? managers[0] : emptyText);
+  }
+
+  if (status === 'Complete') {
+    return pickRows(visiblePanel(page, 'round-picks-panel')).first();
+  }
+
+  const lastPicks = visiblePanel(page, 'last-picks-panel');
+
+  return selectedPicks ? pickRows(lastPicks).first() : lastPicks.getByText('No picks have been made yet...');
+}
+
+const draftIndexScreen = (name: string, status: DraftStatus, options: DraftIndexOptions = {}): Screen => ({
   name,
   setup: async (api) => {
     const commissioner = await api.registerCommissioner();
-    const draft = await api.createDraft(commissioner, { status });
+    const draft = await api.createDraft(commissioner, { status, managers: options.managers });
+    await api.addPicks(commissioner, draft, options.selectedPicks ?? 0);
 
-    return { route: draftIndexRoute(draft), user: commissioner, loaded: (page) => draftName(page, draft), step };
+    return {
+      route: draftIndexRoute(draft),
+      user: options.asCommissioner ? commissioner : undefined,
+      loaded: (page) => draftIndexData(page, status, options),
+      step: async (page) => {
+        if (status === 'In Progress') {
+          await pickRows(visiblePanel(page, 'upcoming-picks-panel')).first().waitFor();
+        }
+        await options.step?.(page);
+      },
+    };
   },
 });
 
@@ -255,13 +299,28 @@ export const SCREENS: Screen[] = [
       },
     }),
   },
-  draftScreen('Draft, Setting Up', draftIndexRoute, 'Setting Up'),
-  draftScreen('Draft, In Progress', draftIndexRoute, 'In Progress'),
-  draftScreen('Draft, Complete', draftIndexRoute, 'Complete'),
-  commissionerDraftScreen('Draft, In Progress, Commissioner', 'In Progress'),
-  commissionerDraftScreen('Draft, Commissioner Toolbox, Setting Up', 'Setting Up', openToolbox),
-  commissionerDraftScreen('Draft, Commissioner Toolbox, In Progress', 'In Progress', openToolbox),
-  commissionerDraftScreen('Draft, Commissioner Toolbox, Complete', 'Complete', openToolbox),
+  draftIndexScreen('Draft, Setting Up', 'Setting Up'),
+  draftIndexScreen('Draft, Setting Up with Managers', 'Setting Up', { managers: SCREEN_MANAGERS }),
+  draftIndexScreen('Draft, Setting Up with Managers, Commissioner', 'Setting Up', {
+    managers: SCREEN_MANAGERS,
+    asCommissioner: true,
+  }),
+  draftIndexScreen('Draft, In Progress', 'In Progress'),
+  draftIndexScreen('Draft, In Progress with Picks', 'In Progress', { selectedPicks: 3 }),
+  draftIndexScreen('Draft, Complete', 'Complete'),
+  draftIndexScreen('Draft, In Progress, Commissioner', 'In Progress', { asCommissioner: true }),
+  draftIndexScreen('Draft, Commissioner Toolbox, Setting Up', 'Setting Up', {
+    asCommissioner: true,
+    step: openToolbox,
+  }),
+  draftIndexScreen('Draft, Commissioner Toolbox, In Progress', 'In Progress', {
+    asCommissioner: true,
+    step: openToolbox,
+  }),
+  draftIndexScreen('Draft, Commissioner Toolbox, Complete', 'Complete', {
+    asCommissioner: true,
+    step: openToolbox,
+  }),
   {
     name: 'Unable to load draft',
     setup: async () => ({

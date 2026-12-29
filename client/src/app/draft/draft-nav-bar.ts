@@ -5,6 +5,7 @@ import { Dropdown, DropdownItem, DropdownToggle } from '../shared/dropdown/dropd
 import { ConfirmService } from '../shared/modal/confirm-prompt';
 import type { ConfirmOptions } from '../shared/modal/confirm-prompt';
 import { phoneMenu } from '../shared/nav-bar/phone-menu';
+import { DELETE_DRAFT_CONFIRM, RESET_DRAFT_CONFIRM, START_DRAFT_CONFIRM } from './draft-confirms';
 import { DraftStore } from './draft.store';
 
 interface NavLink {
@@ -126,12 +127,7 @@ function toolboxEntriesOf(draft: Draft): ToolboxEntry[] {
   const remove: ToolboxEntry = {
     label: 'Delete Draft',
     icon: 'fa-trash',
-    confirm: {
-      title: 'Delete the draft?',
-      message: 'Are you sure you want to delete the draft? This action cannot be undone.',
-      iconClass: 'fa-trash',
-      confirmButtonText: 'Yes, Delete the draft',
-    },
+    confirm: DELETE_DRAFT_CONFIRM,
   };
   const timers: ToolboxEntry = {
     label: 'Setup Timers',
@@ -142,17 +138,7 @@ function toolboxEntriesOf(draft: Draft): ToolboxEntry[] {
   switch (draft.status) {
     case 'Setting Up':
       return [
-        {
-          label: 'Start Draft!',
-          icon: 'fa-play',
-          confirm: {
-            title: 'Start draft?',
-            message:
-              "Cool, ready to start your draft? Just make sure all managers have been added and your league's details are correct - you can't change them once your draft has been started. Are you ready to get this show on the road?",
-            iconClass: 'fa-play',
-            confirmButtonText: "Yep! Let's do this!",
-          },
-        },
+        { label: 'Start Draft!', icon: 'fa-play', confirm: START_DRAFT_CONFIRM },
         timers,
         { label: 'Edit Draft', icon: 'fa-pencil-square-o', route: `${base}/edit` },
         remove,
@@ -163,17 +149,7 @@ function toolboxEntriesOf(draft: Draft): ToolboxEntry[] {
         { label: 'Edit a Pick', icon: 'fa-pencil', route: `${base}/picks/edit` },
         { label: 'Enter a Trade', icon: 'fa-exchange', route: `${base}/trades/add` },
         timers,
-        {
-          label: 'Reset Draft',
-          icon: 'fa-warning',
-          confirm: {
-            title: 'Reset draft?',
-            message:
-              "Uh oh, something wrong? No problem, we can reset your draft. Fair warning though - any and all picks or trades you've made will be deleted forever. Are you sure?",
-            iconClass: 'fa-exclamation-triangle',
-            confirmButtonText: 'Yes, reset my draft',
-          },
-        },
+        { label: 'Reset Draft', icon: 'fa-warning', confirm: RESET_DRAFT_CONFIRM },
         remove,
       ];
     case 'Complete':

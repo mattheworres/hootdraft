@@ -1,0 +1,27 @@
+<hd-donation-message />
+<div class="row">
+  <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+  <div class="col-xs-12 col-sm-6 col-md-5">
+    <hd-draft-details-panel [draft]="draft()" [leagueData]="leagueData()" />
+  </div>
+  <div class="col-xs-12 col-sm-6 col-md-5">
+    <div class="panel panel-primary panel-no-border" data-testid="round-picks-panel">
+      <div class="panel-heading">
+        <h3 class="panel-title">
+          <i class="fa fa-list"></i>&nbsp;&nbsp; Round {{ store.round() }} Picks
+        </h3>
+      </div>
+      <div class="panel-body pick-list-display">
+        <hd-round-picks
+          [round]="store.round()"
+          [rounds]="draft().rounds"
+          [picks]="store.roundPicks()"
+          [failed]="store.roundPicksFailed()"
+          [names]="leagueData()"
+          (chosen)="store.chooseRound($event)"
+        />
+      </div>
+    </div>
+  </div>
+  <div class="hidden-xs hidden-sm col-md-1">&nbsp;</div>
+</div>
