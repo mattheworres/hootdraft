@@ -20,4 +20,3 @@
 - [ ] PHPStan and the glossary check pass. PHPUnit passes in CI
 - [x] Before the commit, give the human reviewer a commit message
 - [ ] After the rebase of #163, its CI passes, PHPUnit included
-- [ ] After #163 is deployed, the maintainer registers or resets a password once on the real site: E2E and CI never ask the real Google
