@@ -323,7 +323,7 @@ class PickRepository {
 
     while ($pick = $stmt->fetch()) {
       $pick->selected = $pick->HasBeenSelected();
-      $pick->on_the_clock = $draft != null && $pick->player_pick == $draft->draft_current_pick;
+      $pick->on_the_clock = $pick->player_pick == $draft->draft_current_pick;
 
       $picks[] = $pick;
     }
