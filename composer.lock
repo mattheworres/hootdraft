@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f6074824598d14f825fb2eb6150ff406",
+    "content-hash": "bbc4817cb47fe3ab2e1cf5ae3d62bcda",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -687,31 +687,36 @@
         },
         {
             "name": "google/recaptcha",
-            "version": "1.5.2",
+            "version": "2.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/google/recaptcha.git",
-                "reference": "ee4352ff2fe5ee23f2a8fbd165375dab3a1bad17"
+                "reference": "458a61e8a3aa4ffd05cedf2f933b8a2f39503870"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/google/recaptcha/zipball/ee4352ff2fe5ee23f2a8fbd165375dab3a1bad17",
-                "reference": "ee4352ff2fe5ee23f2a8fbd165375dab3a1bad17",
+                "url": "https://api.github.com/repos/google/recaptcha/zipball/458a61e8a3aa4ffd05cedf2f933b8a2f39503870",
+                "reference": "458a61e8a3aa4ffd05cedf2f933b8a2f39503870",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.4"
             },
             "require-dev": {
-                "friendsofphp/php-cs-fixer": "^3.95",
-                "php-coveralls/php-coveralls": "^2.9.1",
-                "phpstan/phpstan": "^2.1.51",
-                "phpunit/phpunit": "^13.1"
+                "friendsofphp/php-cs-fixer": "^3.95.32",
+                "phpstan/phpstan": "^2.3.6",
+                "phpstan/phpstan-phpunit": "^2.1.2",
+                "phpstan/phpstan-strict-rules": "^2.1.1",
+                "phpunit/phpunit": "^13.4.7"
+            },
+            "suggest": {
+                "ext-curl": "Recommended for sending requests via CurlPost",
+                "ext-openssl": "Required for sending TLS requests via Post or SocketPost"
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "1.5.x-dev"
+                    "dev-main": "2.4.x-dev"
                 }
             },
             "autoload": {
@@ -723,7 +728,7 @@
             "license": [
                 "BSD-3-Clause"
             ],
-            "description": "Client library for reCAPTCHA, a free service that protects websites from spam and abuse.",
+            "description": "Client library for the Google reCAPTCHA siteverify API.",
             "homepage": "https://www.google.com/recaptcha/",
             "keywords": [
                 "Abuse",
@@ -732,11 +737,11 @@
                 "spam"
             ],
             "support": {
-                "forum": "https://groups.google.com/forum/#!forum/recaptcha",
+                "docs": "https://developers.google.com/recaptcha/",
                 "issues": "https://github.com/google/recaptcha/issues",
                 "source": "https://github.com/google/recaptcha"
             },
-            "time": "2026-09-22T09:50:41+00:00"
+            "time": "2026-12-23T22:06:21+00:00"
         },
         {
             "name": "league/container",
