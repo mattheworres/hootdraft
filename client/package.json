@@ -35,7 +35,7 @@
     "jsdom": "^31.0.0",
     "less": "^4.2.0",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.2",
+    "typescript": "~7.1.2",
     "typescript-eslint": "8.77.0",
     "vitest": "^5.0.0"
   }
