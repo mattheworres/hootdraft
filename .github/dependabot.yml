@@ -1,27 +1,72 @@
 version: 2
 updates:
-  - package-ecosystem: "composer"
-    directory: "/"
+  - package-ecosystem: 'composer'
+    directory: '/'
     schedule:
-      interval: "weekly"
-
-  - package-ecosystem: "npm"
-    directory: "/client"
-    schedule:
-      interval: "weekly"
-    # The Angular framework packages need each other in exactly the same version
+      interval: 'weekly'
     groups:
-      angular:
+      php:
         patterns:
-          - "@angular/*"
+          - '*'
         update-types:
-          - "minor"
-          - "patch"
-      # A group without `applies-to` covers version updates only
-      angular-security:
+          - 'minor'
+          - 'patch'
+      php-security:
         applies-to: security-updates
         patterns:
-          - "@angular/*"
+          - '*'
+
+  - package-ecosystem: 'npm'
+    directory: '/client'
+    schedule:
+      interval: 'weekly'
+    groups:
+      # The Angular framework packages need each other in exactly the same version
+      client:
+        patterns:
+          - '*'
         update-types:
-          - "minor"
-          - "patch"
+          - 'minor'
+          - 'patch'
+      # One pull request for all Angular major versions, not one per package
+      angular-major:
+        patterns:
+          - '@angular/*'
+        update-types:
+          - 'major'
+      client-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+    ignore:
+      # The rewrite keeps the look of Bootstrap 3
+      - dependency-name: 'bootstrap'
+        update-types:
+          - 'version-update:semver-major'
+      # Angular 22 accepts TypeScript >=6.0 <6.1 only, see dependency-updates ticket 04
+      - dependency-name: 'typescript'
+        update-types:
+          - 'version-update:semver-major'
+          - 'version-update:semver-minor'
+
+  # Security updates only: 0 turns off the weekly version updates
+  - package-ecosystem: 'npm'
+    directory: '/e2e'
+    schedule:
+      interval: 'weekly'
+    open-pull-requests-limit: 0
+    groups:
+      e2e-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+
+  # The rewrite replaces this AngularJS client, so Dependabot ignores all of it.
+  # Without this ignore, Dependabot still opens security pull requests here, for example #146 and #147
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: '*'

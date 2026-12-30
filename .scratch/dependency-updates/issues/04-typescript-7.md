@@ -12,3 +12,7 @@
 - [ ] The rest of this ticket is planned after that answer. It includes `typescript-eslint` and `angular-eslint`, which must support TypeScript 7 too
 
 **How to check:** `npm view @angular/compiler-cli peerDependencies`
+
+## Comments
+
+- 2026-12-29 (Dependabot groups, ticket 05): `.github/dependabot.yml` ignores TypeScript major and minor versions in `/client`, so Dependabot opens no pull request for them. Remove that `ignore` rule for `typescript` when this ticket is done, or it blocks the TypeScript 7 pull request.
